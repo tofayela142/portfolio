@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import AdminLayout from "@/components/admin/AdminLayout";
 import { useAuth } from "@/contexts/AuthContext";
 import { getDashboardCounts } from "@/lib/firestore";
-import { FolderOpen, PenSquare, Mail, MessageSquare } from "lucide-react";
+import { FolderOpen, PenSquare, Mail, MessageSquare, Globe, ExternalLink } from "lucide-react";
 import { Link } from "react-router-dom";
 
 const Dashboard = () => {
@@ -20,6 +20,9 @@ const Dashboard = () => {
     { label: "Messages", value: stats.messages, icon: Mail, to: "/admin/inbox" },
     { label: "Comments", value: stats.comments, icon: MessageSquare, to: "/admin/comments" },
   ];
+
+  const siteOrigin = typeof window !== "undefined" ? window.location.origin : "";
+  const portfolioUrl = profile?.username ? `${siteOrigin}/u/${profile.username}` : "";
 
   return (
     <AdminLayout title="Dashboard">
@@ -60,6 +63,43 @@ const Dashboard = () => {
             </Link>
           );
         })}
+      </div>
+
+      {/* Domain & deployment (replaces Supabase/Lovable domain mapping) */}
+      <div className="mt-10 glass rounded-xl p-6 border border-border/50">
+        <h3 className="text-lg font-heading font-semibold text-foreground mb-3 flex items-center gap-2">
+          <Globe size={20} className="text-primary" />
+          Domain & deployment
+        </h3>
+        <p className="text-sm text-muted-foreground mb-4">
+          Your app is deployed on Netlify. Use the links below and Netlify’s domain settings to point a custom domain to this portfolio.
+        </p>
+        {portfolioUrl ? (
+          <div className="space-y-3">
+            <div>
+              <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-1">Portfolio URL</p>
+              <a
+                href={portfolioUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 text-primary hover:underline break-all"
+              >
+                {portfolioUrl}
+                <ExternalLink size={14} />
+              </a>
+            </div>
+            <div className="pt-2 border-t border-border/50">
+              <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-1">Custom domain</p>
+              <p className="text-sm text-muted-foreground">
+                In the <strong>Netlify Dashboard</strong>: go to <strong>Site configuration → Domain management → Domains</strong>. Add your custom domain (e.g. www.yoursite.com) and follow the DNS instructions. Netlify will then serve your portfolio and all routes (including <code className="px-1 py-0.5 rounded bg-secondary text-xs">/u/{profile?.username}</code>) on that domain.
+              </p>
+            </div>
+          </div>
+        ) : (
+          <p className="text-sm text-muted-foreground">
+            Set a <strong>username</strong> in <Link to="/admin/profile" className="text-primary hover:underline">Profile</Link> to get your portfolio URL. Then configure a custom domain in Netlify → Domain management.
+          </p>
+        )}
       </div>
     </AdminLayout>
   );
