@@ -1,40 +1,40 @@
 import { useEffect, useState } from "react";
 import AdminLayout from "@/components/admin/AdminLayout";
 import { useAuth } from "@/contexts/AuthContext";
-import { supabase } from "@/integrations/supabase/client";
+import { getAllCommentsForUser, approveComment, deleteComment } from "@/lib/firestore";
 import { useToast } from "@/hooks/use-toast";
 import { Check, Trash2 } from "lucide-react";
 
 const CommentsModeration = () => {
   const { user } = useAuth();
   const { toast } = useToast();
-  const [comments, setComments] = useState<any[]>([]);
+  const [comments, setComments] = useState<{ comment: any; postTitle: string; postId: string }[]>([]);
 
   useEffect(() => {
     if (!user) return;
-    // Get all comments on the user's posts
-    supabase
-      .from("comments")
-      .select("*, posts!inner(title, user_id)")
-      .eq("posts.user_id", user.id)
-      .order("created_at", { ascending: false })
-      .then(({ data }) => setComments(data || []));
+    getAllCommentsForUser(user.uid).then(setComments);
   }, [user]);
 
-  const approveComment = async (id: string) => {
-    const { error } = await supabase.from("comments").update({ approved: true }).eq("id", id);
-    if (error) toast({ title: "Error", description: error.message, variant: "destructive" });
-    else setComments((prev) => prev.map((c) => (c.id === id ? { ...c, approved: true } : c)));
+  const approve = async (postId: string, commentId: string) => {
+    try {
+      await approveComment(user!.uid, postId, commentId);
+      setComments((prev) => prev.map((c) => (c.comment.id === commentId ? { ...c, comment: { ...c.comment, approved: true } } : c)));
+    } catch (err: any) {
+      toast({ title: "Error", description: err?.message, variant: "destructive" });
+    }
   };
 
-  const deleteComment = async (id: string) => {
-    const { error } = await supabase.from("comments").delete().eq("id", id);
-    if (error) toast({ title: "Error", description: error.message, variant: "destructive" });
-    else setComments((prev) => prev.filter((c) => c.id !== id));
+  const handleDelete = async (postId: string, commentId: string) => {
+    try {
+      await deleteComment(user!.uid, postId, commentId);
+      setComments((prev) => prev.filter((c) => !(c.comment.id === commentId && c.postId === postId)));
+    } catch (err: any) {
+      toast({ title: "Error", description: err?.message, variant: "destructive" });
+    }
   };
 
-  const pending = comments.filter((c) => !c.approved);
-  const approved = comments.filter((c) => c.approved);
+  const pending = comments.filter((c) => !c.comment.approved);
+  const approved = comments.filter((c) => c.comment.approved);
 
   return (
     <AdminLayout title="Comments Moderation">
@@ -44,22 +44,22 @@ const CommentsModeration = () => {
             Pending ({pending.length})
           </h2>
           <div className="space-y-3">
-            {pending.map((comment) => (
-              <div key={comment.id} className="glass rounded-xl p-4 border-yellow-500/20">
+            {pending.map(({ comment, postTitle, postId }) => (
+              <div key={comment.id + postId} className="glass rounded-xl p-4 border-yellow-500/20">
                 <div className="flex items-start justify-between gap-4">
                   <div className="flex-1">
                     <p className="text-xs text-muted-foreground mb-1">
-                      On: <span className="text-primary">{comment.posts?.title}</span>
+                      On: <span className="text-primary">{postTitle}</span>
                     </p>
                     <p className="text-sm font-medium text-foreground">{comment.author_name}</p>
                     <p className="text-sm text-muted-foreground mt-1">{comment.comment_text}</p>
-                    <p className="text-xs text-muted-foreground/60 mt-2">{new Date(comment.created_at).toLocaleString()}</p>
+                    <p className="text-xs text-muted-foreground/60 mt-2">{comment.created_at ? new Date(comment.created_at).toLocaleString() : ""}</p>
                   </div>
                   <div className="flex gap-1 flex-shrink-0">
-                    <button onClick={() => approveComment(comment.id)} className="p-2 rounded-lg text-muted-foreground hover:text-green-400 hover:bg-green-500/10 transition-all">
+                    <button onClick={() => approve(postId, comment.id)} className="p-2 rounded-lg text-muted-foreground hover:text-green-400 hover:bg-green-500/10 transition-all">
                       <Check size={16} />
                     </button>
-                    <button onClick={() => deleteComment(comment.id)} className="p-2 rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-all">
+                    <button onClick={() => handleDelete(postId, comment.id)} className="p-2 rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-all">
                       <Trash2 size={16} />
                     </button>
                   </div>
@@ -75,17 +75,17 @@ const CommentsModeration = () => {
           Approved ({approved.length})
         </h2>
         <div className="space-y-3">
-          {approved.map((comment) => (
-            <div key={comment.id} className="glass rounded-xl p-4">
+          {approved.map(({ comment, postTitle, postId }) => (
+            <div key={comment.id + postId} className="glass rounded-xl p-4">
               <div className="flex items-start justify-between gap-4">
                 <div className="flex-1">
                   <p className="text-xs text-muted-foreground mb-1">
-                    On: <span className="text-primary">{comment.posts?.title}</span>
+                    On: <span className="text-primary">{postTitle}</span>
                   </p>
                   <p className="text-sm font-medium text-foreground">{comment.author_name}</p>
                   <p className="text-sm text-muted-foreground mt-1">{comment.comment_text}</p>
                 </div>
-                <button onClick={() => deleteComment(comment.id)} className="p-2 rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-all">
+                <button onClick={() => handleDelete(postId, comment.id)} className="p-2 rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-all">
                   <Trash2 size={16} />
                 </button>
               </div>

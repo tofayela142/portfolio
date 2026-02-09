@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
-import { supabase } from "@/integrations/supabase/client";
+import { getAllResumeSections } from "@/lib/firestore";
 import PortfolioLayout, { usePortfolioProfile } from "@/components/portfolio/PortfolioLayout";
 import { GraduationCap, Briefcase, Code2, Globe, Award } from "lucide-react";
 
@@ -13,21 +13,15 @@ const PortfolioAboutContent = () => {
   const [achievements, setAchievements] = useState<any[]>([]);
 
   useEffect(() => {
-    const uid = profile.user_id;
-    Promise.all([
-      supabase.from("education").select("*").eq("user_id", uid).order("sort_order"),
-      supabase.from("experience").select("*").eq("user_id", uid).order("sort_order"),
-      supabase.from("skill_groups").select("*").eq("user_id", uid).order("sort_order"),
-      supabase.from("languages").select("*").eq("user_id", uid).order("sort_order"),
-      supabase.from("achievements").select("*").eq("user_id", uid).order("sort_order"),
-    ]).then(([edu, exp, skills, langs, ach]) => {
-      setEducation(edu.data || []);
-      setExperience(exp.data || []);
-      setSkillGroups(skills.data || []);
-      setLanguages(langs.data || []);
-      setAchievements(ach.data || []);
+    const uid = profile.id;
+    getAllResumeSections(uid).then((data) => {
+      setEducation(data.education || []);
+      setExperience(data.experience || []);
+      setSkillGroups(data.skill_groups || []);
+      setLanguages(data.languages || []);
+      setAchievements(data.achievements || []);
     });
-  }, [profile.user_id]);
+  }, [profile.id]);
 
   return (
     <section className="section-padding">

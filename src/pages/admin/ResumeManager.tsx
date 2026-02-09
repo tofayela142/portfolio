@@ -1,11 +1,11 @@
 import { useEffect, useState } from "react";
 import AdminLayout from "@/components/admin/AdminLayout";
 import { useAuth } from "@/contexts/AuthContext";
-import { supabase } from "@/integrations/supabase/client";
+import { getAllResumeSections, addResumeItem, deleteResumeItem, saveAllResumeItems, type ResumeSection } from "@/lib/firestore";
 import { useToast } from "@/hooks/use-toast";
 import { Plus, Trash2, Save, GraduationCap, Briefcase, Code2, Globe, Award } from "lucide-react";
 
-type SectionType = "education" | "experience" | "skill_groups" | "languages" | "achievements";
+type SectionType = ResumeSection;
 
 const ResumeManager = () => {
   const { user } = useAuth();
@@ -26,26 +26,12 @@ const ResumeManager = () => {
 
   useEffect(() => {
     if (!user) return;
-    const fetchAll = async () => {
-      const results = await Promise.all(
-        (["education", "experience", "skill_groups", "languages", "achievements"] as SectionType[]).map(
-          (table) => supabase.from(table).select("*").eq("user_id", user.id).order("sort_order")
-        )
-      );
-      setData({
-        education: results[0].data || [],
-        experience: results[1].data || [],
-        skill_groups: results[2].data || [],
-        languages: results[3].data || [],
-        achievements: results[4].data || [],
-      });
-    };
-    fetchAll();
+    getAllResumeSections(user.uid).then(setData);
   }, [user]);
 
   const addItem = async () => {
     if (!user) return;
-    let newItem: any = { user_id: user.id, sort_order: data[activeTab].length };
+    let newItem: any = { user_id: user.uid, sort_order: data[activeTab].length };
 
     switch (activeTab) {
       case "education": newItem = { ...newItem, institution: "", degree: "", field_of_study: "" }; break;
@@ -55,20 +41,20 @@ const ResumeManager = () => {
       case "achievements": newItem = { ...newItem, title: "", description: "" }; break;
     }
 
-    const { data: inserted, error } = await supabase.from(activeTab).insert(newItem).select().single();
-    if (error) {
-      toast({ title: "Failed to add", description: error.message, variant: "destructive" });
-    } else if (inserted) {
-      setData((prev) => ({ ...prev, [activeTab]: [...prev[activeTab], inserted] }));
+    try {
+      const id = await addResumeItem(user.uid, activeTab, newItem);
+      setData((prev) => ({ ...prev, [activeTab]: [...prev[activeTab], { ...newItem, id }] }));
+    } catch (err: any) {
+      toast({ title: "Failed to add", description: err?.message, variant: "destructive" });
     }
   };
 
   const deleteItem = async (id: string) => {
-    const { error } = await supabase.from(activeTab).delete().eq("id", id);
-    if (error) {
-      toast({ title: "Failed to delete", description: error.message, variant: "destructive" });
-    } else {
+    try {
+      await deleteResumeItem(user!.uid, activeTab, id);
       setData((prev) => ({ ...prev, [activeTab]: prev[activeTab].filter((i) => i.id !== id) }));
+    } catch (err: any) {
+      toast({ title: "Failed to delete", description: err?.message, variant: "destructive" });
     }
   };
 
@@ -80,12 +66,14 @@ const ResumeManager = () => {
   };
 
   const saveAll = async () => {
+    if (!user) return;
     setSaving(true);
-    for (const item of data[activeTab]) {
-      const { id, created_at, updated_at, ...rest } = item;
-      await supabase.from(activeTab).update(rest).eq("id", id);
+    try {
+      await saveAllResumeItems(user.uid, activeTab, data[activeTab]);
+      toast({ title: "Saved!" });
+    } catch (err: any) {
+      toast({ title: "Error", description: err?.message, variant: "destructive" });
     }
-    toast({ title: "Saved!" });
     setSaving(false);
   };
 
@@ -145,7 +133,6 @@ const ResumeManager = () => {
 
   return (
     <AdminLayout title="Resume / CV Manager">
-      {/* Tabs */}
       <div className="flex flex-wrap gap-1 mb-6 p-1 glass rounded-xl w-fit">
         {tabs.map((tab) => {
           const Icon = tab.icon;
@@ -164,7 +151,6 @@ const ResumeManager = () => {
         })}
       </div>
 
-      {/* Items */}
       <div className="space-y-3">
         {data[activeTab].map((item) => (
           <div key={item.id} className="glass rounded-xl p-4 flex gap-3 items-start">

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
-import { supabase } from "@/integrations/supabase/client";
+import { getProjects } from "@/lib/firestore";
 import PortfolioLayout, { usePortfolioProfile } from "@/components/portfolio/PortfolioLayout";
 import { ExternalLink, Github } from "lucide-react";
 
@@ -10,10 +10,8 @@ const PortfolioProjectsContent = () => {
   const [activeCategory, setActiveCategory] = useState("all");
 
   useEffect(() => {
-    supabase.from("projects").select("*").eq("user_id", profile.user_id).eq("status", "published")
-      .order("created_at", { ascending: false })
-      .then(({ data }) => setProjects(data || []));
-  }, [profile.user_id]);
+    getProjects(profile.id, true).then(setProjects);
+  }, [profile.id]);
 
   const categories = ["all", ...Array.from(new Set(projects.map((p) => p.category)))];
   const filtered = activeCategory === "all" ? projects : projects.filter((p) => p.category === activeCategory);

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import AdminLayout from "@/components/admin/AdminLayout";
 import { useAuth } from "@/contexts/AuthContext";
-import { supabase } from "@/integrations/supabase/client";
+import { getMessages, toggleMessageRead, deleteMessage } from "@/lib/firestore";
 import { Trash2, Mail, MailOpen } from "lucide-react";
 
 const Inbox = () => {
@@ -10,18 +10,16 @@ const Inbox = () => {
 
   useEffect(() => {
     if (!user) return;
-    supabase.from("contact_messages").select("*").eq("user_id", user.id)
-      .order("created_at", { ascending: false })
-      .then(({ data }) => setMessages(data || []));
+    getMessages(user.uid).then(setMessages);
   }, [user]);
 
   const toggleRead = async (id: string, read: boolean) => {
-    await supabase.from("contact_messages").update({ read: !read }).eq("id", id);
+    await toggleMessageRead(id, read);
     setMessages((prev) => prev.map((m) => (m.id === id ? { ...m, read: !read } : m)));
   };
 
-  const deleteMessage = async (id: string) => {
-    await supabase.from("contact_messages").delete().eq("id", id);
+  const handleDelete = async (id: string) => {
+    await deleteMessage(id);
     setMessages((prev) => prev.filter((m) => m.id !== id));
   };
 
@@ -42,13 +40,13 @@ const Inbox = () => {
                   From: <span className="text-foreground">{msg.name}</span> ({msg.email})
                 </p>
                 <p className="text-sm text-muted-foreground">{msg.message}</p>
-                <p className="text-xs text-muted-foreground/60 mt-2">{new Date(msg.created_at).toLocaleString()}</p>
+                <p className="text-xs text-muted-foreground/60 mt-2">{msg.created_at ? new Date(msg.created_at).toLocaleString() : ""}</p>
               </div>
               <div className="flex items-center gap-1 flex-shrink-0">
                 <button onClick={() => toggleRead(msg.id, msg.read)} className="p-2 rounded-lg text-muted-foreground hover:text-primary hover:bg-primary/10 transition-all">
                   {msg.read ? <Mail size={16} /> : <MailOpen size={16} />}
                 </button>
-                <button onClick={() => deleteMessage(msg.id)} className="p-2 rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-all">
+                <button onClick={() => handleDelete(msg.id)} className="p-2 rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-all">
                   <Trash2 size={16} />
                 </button>
               </div>

@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import { Search } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
+import { getPosts } from "@/lib/firestore";
 import PortfolioLayout, { usePortfolioProfile } from "@/components/portfolio/PortfolioLayout";
 
 const PortfolioBlogContent = () => {
@@ -12,10 +12,8 @@ const PortfolioBlogContent = () => {
   const [activeTag, setActiveTag] = useState<string | null>(null);
 
   useEffect(() => {
-    supabase.from("posts").select("*").eq("user_id", profile.user_id).eq("published", true)
-      .order("created_at", { ascending: false })
-      .then(({ data }) => setPosts(data || []));
-  }, [profile.user_id]);
+    getPosts(profile.id, true).then(setPosts);
+  }, [profile.id]);
 
   const allTags = Array.from(new Set(posts.flatMap((p) => p.tags || [])));
   const filtered = posts.filter((post) => {

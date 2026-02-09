@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
 import { Send, Github, Linkedin, Mail, MapPin } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
+import { addMessage } from "@/lib/firestore";
 import { useToast } from "@/hooks/use-toast";
 import PortfolioLayout, { usePortfolioProfile } from "@/components/portfolio/PortfolioLayout";
 import { z } from "zod";
@@ -25,12 +25,13 @@ const PortfolioContactContent = () => {
 
     try {
       const validated = contactSchema.parse(form);
-      const { error } = await supabase.from("contact_messages").insert({
-        ...validated,
-        user_id: profile.user_id,
-      } as any);
-
-      if (error) throw error;
+      await addMessage({
+        user_id: profile.id,
+        name: validated.name,
+        email: validated.email,
+        subject: validated.subject,
+        message: validated.message,
+      });
       toast({ title: "Message sent!", description: "Thank you for reaching out." });
       setForm({ name: "", email: "", subject: "", message: "" });
     } catch (err: any) {

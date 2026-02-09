@@ -1,74 +1,99 @@
-# Welcome to your Lovable project
+# Portfolio Maker (Sheikh's Dev Hub)
 
-## Project info
+A Vite + React + TypeScript portfolio app with **Firebase** (Auth, Firestore, Storage), designed for multi-user portfolios and deployable on Netlify.
 
-**URL**: https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID
+## Features
 
-## How can I edit this code?
+- **Firebase Auth** — Email/password sign up and sign in, email verification
+- **Firestore** — Profiles, projects, blog posts, resume sections, theme settings, contact messages, comments
+- **Firebase Storage** — Avatar and file uploads
+- **Public portfolio routes** — `/u/:username` for each user's portfolio (Home, About, Projects, Blog, Contact)
+- **Admin dashboard** — Profile editor, projects, blog, inbox, comments moderation, theme, resume/CV
 
-There are several ways of editing your application.
+## Setup
 
-**Use Lovable**
+### 1. Clone and install
 
-Simply visit the [Lovable Project](https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID) and start prompting.
+```bash
+git clone <YOUR_REPO_URL>
+cd sheikhs-dev-hub-main
+npm install
+```
 
-Changes made via Lovable will be committed automatically to this repo.
+### 2. Firebase project
 
-**Use your preferred IDE**
+1. Create a project at [Firebase Console](https://console.firebase.google.com/).
+2. Enable **Authentication** → Email/Password.
+3. Create a **Firestore** database.
+4. Enable **Storage**.
+5. In Project settings → General, add a web app and copy the config.
 
-If you want to work locally using your own IDE, you can clone this repo and push changes. Pushed changes will also be reflected in Lovable.
+### 3. Environment variables
 
-The only requirement is having Node.js & npm installed - [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating)
+Create a `.env` in the project root with your Firebase config (Vite requires `VITE_` prefix):
 
-Follow these steps:
+```env
+VITE_FIREBASE_API_KEY=your_api_key
+VITE_FIREBASE_AUTH_DOMAIN=your_project.firebaseapp.com
+VITE_FIREBASE_PROJECT_ID=your_project_id
+VITE_FIREBASE_STORAGE_BUCKET=your_project.appspot.com
+VITE_FIREBASE_MESSAGING_SENDER_ID=your_sender_id
+VITE_FIREBASE_APP_ID=your_app_id
+```
 
-```sh
-# Step 1: Clone the repository using the project's Git URL.
-git clone <YOUR_GIT_URL>
+### 4. Firestore indexes (if needed)
 
-# Step 2: Navigate to the project directory.
-cd <YOUR_PROJECT_NAME>
+Some queries need composite indexes. When you first run the app, Firestore may log a link to create the missing index in the console; follow it to add the index. Typical indexes:
 
-# Step 3: Install the necessary dependencies.
-npm i
+- `profiles`: (optional) `username` (for “get profile by username”)
+- `profiles/{userId}/projects`: `status` + `created_at` (desc); `status` + `featured` + `created_at` (desc)
+- `profiles/{userId}/posts`: `published` + `created_at` (desc)
+- `messages`: `user_id` + `created_at` (desc); `user_id` + `read`
 
-# Step 4: Start the development server with auto-reloading and an instant preview.
+### 5. Deploy Firestore and Storage rules
+
+From the project root (if using Firebase CLI):
+
+```bash
+firebase deploy --only firestore:rules
+firebase deploy --only storage
+```
+
+Or copy `firestore.rules` and `storage.rules` into your Firebase project and deploy from the console.
+
+### 6. Run locally
+
+```bash
 npm run dev
 ```
 
-**Edit a file directly in GitHub**
+Open the app, sign up at `/auth`, then set your **username** in Admin → Profile. Your portfolio will be at `/u/your-username`.
 
-- Navigate to the desired file(s).
-- Click the "Edit" button (pencil icon) at the top right of the file view.
-- Make your changes and commit the changes.
+## Deploy on Netlify
 
-**Use GitHub Codespaces**
+1. Build: `npm run build`
+2. Publish directory: `dist`
+3. **Redirects** are handled by `public/_redirects`:
 
-- Navigate to the main page of your repository.
-- Click on the "Code" button (green button) near the top right.
-- Select the "Codespaces" tab.
-- Click on "New codespace" to launch a new Codespace environment.
-- Edit files directly within the Codespace and commit and push your changes once you're done.
+   ```
+   /*    /index.html   200
+   ```
 
-## What technologies are used for this project?
+   This fixes deep links: e.g. `https://yoursite.netlify.app/u/username` and `/u/username/about` work on refresh.
 
-This project is built with:
+No Lovable or Supabase: the app uses only Firebase and the existing Vite/React stack.
 
-- Vite
-- TypeScript
-- React
-- shadcn-ui
-- Tailwind CSS
+## Scripts
 
-## How can I deploy this project?
+- `npm run dev` — Start dev server
+- `npm run build` — Production build
+- `npm run preview` — Preview production build
+- `npm run lint` — Run ESLint
+- `npm run test` — Run tests
 
-Simply open [Lovable](https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID) and click on Share -> Publish.
+## Tech stack
 
-## Can I connect a custom domain to my Lovable project?
-
-Yes, you can!
-
-To connect a domain, navigate to Project > Settings > Domains and click Connect Domain.
-
-Read more here: [Setting up a custom domain](https://docs.lovable.dev/features/custom-domain#custom-domain)
-"# portfolio" 
+- Vite, React 18, TypeScript
+- React Router, TanStack Query
+- Tailwind CSS, shadcn/ui, Framer Motion
+- Firebase (Auth, Firestore, Storage)

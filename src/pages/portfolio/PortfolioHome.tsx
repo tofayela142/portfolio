@@ -2,7 +2,7 @@ import { useEffect, useState, useMemo } from "react";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import { FolderOpen, BookOpen, MessageSquare, User, GraduationCap, Briefcase, Code2, ExternalLink, Github, ArrowRight, Calendar, Clock, Smartphone, Cpu, Wrench, Brain, Layers } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
+import { getFeaturedProjects, getProjects, getPosts, getResumeSection } from "@/lib/firestore";
 import PortfolioLayout, { usePortfolioProfile } from "@/components/portfolio/PortfolioLayout";
 
 const iconMap: Record<string, any> = {
@@ -36,20 +36,14 @@ const PortfolioHomeContent = () => {
   const [skillGroups, setSkillGroups] = useState<any[]>([]);
 
   useEffect(() => {
-    const uid = profile.user_id;
-    supabase.from("projects").select("*").eq("user_id", uid).eq("status", "published").eq("featured", true).limit(3)
-      .then(({ data }) => setProjects(data || []));
-    supabase.from("projects").select("id").eq("user_id", uid).eq("status", "published")
-      .then(({ data }) => setAllProjects(data || []));
-    supabase.from("posts").select("*").eq("user_id", uid).eq("published", true).order("created_at", { ascending: false }).limit(3)
-      .then(({ data }) => setPosts(data || []));
-    supabase.from("education").select("*").eq("user_id", uid).order("sort_order")
-      .then(({ data }) => setEducation(data || []));
-    supabase.from("experience").select("*").eq("user_id", uid).order("sort_order")
-      .then(({ data }) => setExperience(data || []));
-    supabase.from("skill_groups").select("*").eq("user_id", uid).order("sort_order")
-      .then(({ data }) => setSkillGroups(data || []));
-  }, [profile.user_id]);
+    const uid = profile.id;
+    getFeaturedProjects(uid, 3).then(setProjects);
+    getProjects(uid, true).then(setAllProjects);
+    getPosts(uid, true).then((d) => setPosts(d.slice(0, 3)));
+    getResumeSection(uid, "education").then(setEducation);
+    getResumeSection(uid, "experience").then(setExperience);
+    getResumeSection(uid, "skill_groups").then(setSkillGroups);
+  }, [profile.id]);
 
   const totalTech = new Set(skillGroups.flatMap(g => g.skills || [])).size;
   const categories = new Set(allProjects.map(() => "").filter(Boolean));
@@ -88,16 +82,16 @@ const PortfolioHomeContent = () => {
               </h1>
               {profile.bio && <p className="text-lg text-muted-foreground mb-8 max-w-2xl">{profile.bio}</p>}
               <div className="flex flex-wrap gap-3">
-                <Link to={`/u/${profile.username}/projects`} className="inline-flex items-center gap-2 px-6 py-3 rounded-lg bg-primary text-primary-foreground font-medium hover:bg-primary/90 transition-colors">
+                <Link to={`/u/${profile.username || ""}/projects`} className="inline-flex items-center gap-2 px-6 py-3 rounded-lg bg-primary text-primary-foreground font-medium hover:bg-primary/90 transition-colors">
                   <FolderOpen size={18} /> Projects
                 </Link>
                 <a href="#skills-section" className="inline-flex items-center gap-2 px-6 py-3 rounded-lg glass text-foreground font-medium hover:border-primary/30 transition-all">
                   <Code2 size={18} /> Skills
                 </a>
-                <Link to={`/u/${profile.username}/blog`} className="inline-flex items-center gap-2 px-6 py-3 rounded-lg glass text-foreground font-medium hover:border-primary/30 transition-all">
+                <Link to={`/u/${profile.username || ""}/blog`} className="inline-flex items-center gap-2 px-6 py-3 rounded-lg glass text-foreground font-medium hover:border-primary/30 transition-all">
                   <BookOpen size={18} /> Blog
                 </Link>
-                <Link to={`/u/${profile.username}/contact`} className="inline-flex items-center gap-2 px-6 py-3 rounded-lg glass text-foreground font-medium hover:border-primary/30 transition-all">
+                <Link to={`/u/${profile.username || ""}/contact`} className="inline-flex items-center gap-2 px-6 py-3 rounded-lg glass text-foreground font-medium hover:border-primary/30 transition-all">
                   <MessageSquare size={18} /> Message Me
                 </Link>
               </div>
@@ -234,7 +228,7 @@ const PortfolioHomeContent = () => {
               })}
             </div>
             <div className="text-center mt-6">
-              <Link to={`/u/${profile.username}/about`} className="inline-flex items-center gap-2 text-primary hover:underline text-sm font-medium">
+              <Link to={`/u/${profile.username || ""}/about`} className="inline-flex items-center gap-2 text-primary hover:underline text-sm font-medium">
                 View full profile <ArrowRight size={14} />
               </Link>
             </div>
@@ -280,7 +274,7 @@ const PortfolioHomeContent = () => {
               ))}
             </div>
             <div className="text-center mt-8">
-              <Link to={`/u/${profile.username}/projects`} className="inline-flex items-center gap-2 text-primary hover:underline text-sm font-medium">
+              <Link to={`/u/${profile.username || ""}/projects`} className="inline-flex items-center gap-2 text-primary hover:underline text-sm font-medium">
                 View all projects <ArrowRight size={14} />
               </Link>
             </div>
@@ -299,7 +293,7 @@ const PortfolioHomeContent = () => {
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               {posts.map((post, i) => (
                 <motion.div key={post.id} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }}>
-                  <Link to={`/u/${profile.username}/blog/${post.slug}`} className="glass rounded-xl p-6 border border-border/50 hover:border-primary/30 transition-all block h-full">
+                  <Link to={`/u/${profile.username || ""}/blog/${post.slug}`} className="glass rounded-xl p-6 border border-border/50 hover:border-primary/30 transition-all block h-full">
                     <div className="flex flex-wrap gap-1.5 mb-4">
                       {(post.tags || []).map((tag: string) => (
                         <span key={tag} className="px-2 py-0.5 text-xs rounded-full bg-primary/10 text-primary border border-primary/20">{tag}</span>
@@ -316,7 +310,7 @@ const PortfolioHomeContent = () => {
               ))}
             </div>
             <div className="text-center mt-8">
-              <Link to={`/u/${profile.username}/blog`} className="inline-flex items-center gap-2 text-primary hover:underline text-sm font-medium">
+              <Link to={`/u/${profile.username || ""}/blog`} className="inline-flex items-center gap-2 text-primary hover:underline text-sm font-medium">
                 Read more <ArrowRight size={14} />
               </Link>
             </div>

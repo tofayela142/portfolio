@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import { ArrowLeft, Calendar, Clock, Send } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
+import { getPostBySlug, getComments, addComment } from "@/lib/firestore";
 import { useToast } from "@/hooks/use-toast";
 import PortfolioLayout, { usePortfolioProfile } from "@/components/portfolio/PortfolioLayout";
 
@@ -20,16 +20,12 @@ const PortfolioBlogPostContent = () => {
 
   useEffect(() => {
     if (!slug) return;
-    supabase.from("posts").select("*").eq("user_id", profile.user_id).eq("slug", slug).eq("published", true).maybeSingle()
-      .then(({ data }) => setPost(data));
-    supabase.from("posts").select("id").eq("user_id", profile.user_id).eq("slug", slug).maybeSingle()
-      .then(({ data }) => {
-        if (data) {
-          supabase.from("comments").select("*").eq("post_id", data.id).eq("approved", true).order("created_at")
-            .then(({ data: cData }) => setComments(cData || []));
-        }
-      });
-  }, [profile.user_id, slug]);
+    const uid = profile.id;
+    getPostBySlug(uid, slug).then((data) => {
+      setPost(data);
+      if (data) getComments(uid, data.id).then(setComments);
+    });
+  }, [profile.id, slug]);
 
   const handleComment = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -40,19 +36,17 @@ const PortfolioBlogPostContent = () => {
     }
     if (!commentName.trim() || !commentText.trim() || !post) return;
     setSubmitting(true);
-
-    const { error } = await supabase.from("comments").insert({
-      post_id: post.id,
-      author_name: commentName.trim().slice(0, 100),
-      comment_text: commentText.trim().slice(0, 1000),
-    });
-
-    if (error) toast({ title: "Error", description: error.message, variant: "destructive" });
-    else {
+    try {
+      await addComment(profile.id, post.id, {
+        author_name: commentName.trim().slice(0, 100),
+        comment_text: commentText.trim().slice(0, 1000),
+      });
       toast({ title: "Comment submitted!", description: "Your comment is awaiting moderation." });
       setCommentName("");
       setCommentText("");
       setLastSubmit(Date.now());
+    } catch (err: any) {
+      toast({ title: "Error", description: err?.message || "Failed to submit", variant: "destructive" });
     }
     setSubmitting(false);
   };

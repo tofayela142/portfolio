@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import AdminLayout from "@/components/admin/AdminLayout";
 import { useAuth } from "@/contexts/AuthContext";
-import { supabase } from "@/integrations/supabase/client";
+import { getPosts, addPost, updatePost, deletePost } from "@/lib/firestore";
 import { useToast } from "@/hooks/use-toast";
 import { Plus, Trash2, Save, Eye, EyeOff } from "lucide-react";
 
@@ -29,50 +29,51 @@ const BlogManager = () => {
 
   useEffect(() => {
     if (!user) return;
-    supabase.from("posts").select("*").eq("user_id", user.id).order("created_at", { ascending: false })
-      .then(({ data }) => setPosts(data || []));
+    getPosts(user.uid, false).then(setPosts);
   }, [user]);
 
   const handleSave = async () => {
     if (!editing || !user) return;
     setSaving(true);
+    const slug = editing.slug || editing.title.toLowerCase().replace(/\s+/g, "-").replace(/[^a-z0-9-]/g, "");
+    const payload = { ...editing, slug, user_id: user.uid };
 
-    const payload = {
-      ...editing,
-      user_id: user.id,
-      slug: editing.slug || editing.title.toLowerCase().replace(/\s+/g, "-").replace(/[^a-z0-9-]/g, ""),
-    };
-
-    if (editing.id) {
-      const { id, ...rest } = payload;
-      const { error } = await supabase.from("posts").update(rest).eq("id", id);
-      if (error) toast({ title: "Error", description: error.message, variant: "destructive" });
-      else {
+    try {
+      if (editing.id) {
+        const { id, ...rest } = payload;
+        await updatePost(user.uid, id!, rest);
         setPosts((prev) => prev.map((p) => (p.id === id ? { ...p, ...rest } : p)));
         toast({ title: "Post updated!" });
         setEditing(null);
-      }
-    } else {
-      const { id, ...rest } = payload;
-      const { data, error } = await supabase.from("posts").insert(rest).select().single();
-      if (error) toast({ title: "Error", description: error.message, variant: "destructive" });
-      else if (data) {
-        setPosts((prev) => [data, ...prev]);
+      } else {
+        const { id, ...rest } = payload;
+        const newId = await addPost(user.uid, rest);
+        setPosts((prev) => [{ id: newId, ...rest, created_at: new Date().toISOString() }, ...prev]);
         toast({ title: "Post created!" });
         setEditing(null);
       }
+    } catch (err: any) {
+      toast({ title: "Error", description: err?.message, variant: "destructive" });
     }
     setSaving(false);
   };
 
   const handleDelete = async (id: string) => {
-    await supabase.from("posts").delete().eq("id", id);
-    setPosts((prev) => prev.filter((p) => p.id !== id));
+    try {
+      await deletePost(user!.uid, id);
+      setPosts((prev) => prev.filter((p) => p.id !== id));
+    } catch (err: any) {
+      toast({ title: "Error", description: err?.message, variant: "destructive" });
+    }
   };
 
   const togglePublished = async (id: string, current: boolean) => {
-    await supabase.from("posts").update({ published: !current }).eq("id", id);
-    setPosts((prev) => prev.map((p) => (p.id === id ? { ...p, published: !current } : p)));
+    try {
+      await updatePost(user!.uid, id, { published: !current });
+      setPosts((prev) => prev.map((p) => (p.id === id ? { ...p, published: !current } : p)));
+    } catch (err: any) {
+      toast({ title: "Error", description: err?.message, variant: "destructive" });
+    }
   };
 
   const inputClass = "w-full px-4 py-2.5 rounded-lg bg-secondary text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary";
@@ -135,7 +136,7 @@ const BlogManager = () => {
                 <span className={`px-2 py-0.5 text-xs rounded ${post.published ? "bg-green-500/10 text-green-400" : "bg-yellow-500/10 text-yellow-400"}`}>
                   {post.published ? "Published" : "Draft"}
                 </span>
-                <span className="text-xs text-muted-foreground">{new Date(post.created_at).toLocaleDateString()}</span>
+                <span className="text-xs text-muted-foreground">{post.created_at ? new Date(post.created_at).toLocaleDateString() : ""}</span>
               </div>
             </div>
             <div className="flex items-center gap-1">

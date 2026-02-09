@@ -1,7 +1,8 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import AdminLayout from "@/components/admin/AdminLayout";
 import { useAuth } from "@/contexts/AuthContext";
-import { supabase } from "@/integrations/supabase/client";
+import { setProfile } from "@/lib/firestore";
+import { uploadAvatar } from "@/lib/storage";
 import { useToast } from "@/hooks/use-toast";
 import { Camera, Save, User } from "lucide-react";
 
@@ -22,23 +23,34 @@ const ProfileEditor = () => {
     email_public: profile?.email_public || "",
   });
 
+  useEffect(() => {
+    if (profile) {
+      setForm({
+        username: profile.username || "",
+        full_name: profile.full_name || "",
+        headline: profile.headline || "",
+        bio: profile.bio || "",
+        location: profile.location || "",
+        github_url: profile.github_url || "",
+        linkedin_url: profile.linkedin_url || "",
+        email_public: profile.email_public || "",
+      });
+    }
+  }, [profile]);
+
   const handleSave = async () => {
     if (!user) return;
     setSaving(true);
-    const { error } = await supabase
-      .from("profiles")
-      .update(form)
-      .eq("user_id", user.id);
-
-    if (error) {
-      toast({
-        title: "Save failed",
-        description: error.message.includes("duplicate") ? "Username is already taken." : error.message,
-        variant: "destructive",
-      });
-    } else {
+    try {
+      await setProfile(user.uid, form);
       toast({ title: "Profile saved!" });
       await refreshProfile();
+    } catch (err: any) {
+      toast({
+        title: "Save failed",
+        description: err?.message?.includes("duplicate") ? "Username is already taken." : err?.message,
+        variant: "destructive",
+      });
     }
     setSaving(false);
   };
@@ -56,22 +68,14 @@ const ProfileEditor = () => {
     }
 
     setUploading(true);
-    const ext = file.name.split(".").pop();
-    const path = `${user.id}/avatar.${ext}`;
-
-    const { error: uploadError } = await supabase.storage.from("avatars").upload(path, file, { upsert: true });
-    if (uploadError) {
-      toast({ title: "Upload failed", description: uploadError.message, variant: "destructive" });
-      setUploading(false);
-      return;
+    try {
+      const publicUrl = await uploadAvatar(user.uid, file);
+      await setProfile(user.uid, { avatar_url: publicUrl });
+      toast({ title: "Avatar updated!" });
+      await refreshProfile();
+    } catch (err: any) {
+      toast({ title: "Upload failed", description: err?.message, variant: "destructive" });
     }
-
-    const { data: urlData } = supabase.storage.from("avatars").getPublicUrl(path);
-    const publicUrl = `${urlData.publicUrl}?t=${Date.now()}`;
-
-    await supabase.from("profiles").update({ avatar_url: publicUrl }).eq("user_id", user.id);
-    toast({ title: "Avatar updated!" });
-    await refreshProfile();
     setUploading(false);
   };
 
@@ -80,7 +84,6 @@ const ProfileEditor = () => {
   return (
     <AdminLayout title="Profile Editor">
       <div className="max-w-2xl space-y-8">
-        {/* Avatar */}
         <div className="flex items-center gap-6">
           <div className="relative group">
             <div className="w-24 h-24 rounded-full bg-card border-2 border-primary/30 overflow-hidden flex items-center justify-center">
@@ -105,7 +108,6 @@ const ProfileEditor = () => {
           </div>
         </div>
 
-        {/* Form */}
         <div className="glass rounded-xl p-6 space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>

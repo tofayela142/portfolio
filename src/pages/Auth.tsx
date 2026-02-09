@@ -2,7 +2,14 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import { Mail, Lock, User, LogIn, UserPlus } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
+import {
+  signInWithEmailAndPassword,
+  createUserWithEmailAndPassword,
+  sendEmailVerification,
+  onAuthStateChanged,
+} from "firebase/auth";
+import { auth } from "@/lib/firebase";
+import { setProfile } from "@/lib/firestore";
 import { useToast } from "@/hooks/use-toast";
 import Layout from "@/components/layout/Layout";
 import { z } from "zod";
@@ -27,21 +34,10 @@ const Auth = () => {
   const { toast } = useToast();
 
   useEffect(() => {
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      (event, session) => {
-        if (session?.user) {
-          navigate("/admin");
-        }
-      }
-    );
-
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      if (session?.user) {
-        navigate("/admin");
-      }
+    const unsubscribe = onAuthStateChanged(auth, (user) => {
+      if (user) navigate("/admin");
     });
-
-    return () => subscription.unsubscribe();
+    return () => unsubscribe();
   }, [navigate]);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -52,52 +48,48 @@ const Auth = () => {
     try {
       if (isLogin) {
         const validated = loginSchema.parse({ email, password });
-
-        const { error } = await supabase.auth.signInWithPassword({
-          email: validated.email,
-          password: validated.password,
-        });
-
-        if (error) {
-          if (error.message.includes("Invalid login")) {
-            toast({ title: "Login failed", description: "Invalid email or password.", variant: "destructive" });
-          } else {
-            toast({ title: "Login failed", description: error.message, variant: "destructive" });
-          }
-        }
+        await signInWithEmailAndPassword(auth, validated.email, validated.password);
       } else {
         const validated = signupSchema.parse({ email, password, name });
-
-        const { error } = await supabase.auth.signUp({
-          email: validated.email,
-          password: validated.password,
-          options: {
-            data: { full_name: validated.name },
-            emailRedirectTo: `${window.location.origin}/`,
-          },
+        const { user: newUser } = await createUserWithEmailAndPassword(
+          auth,
+          validated.email,
+          validated.password
+        );
+        await sendEmailVerification(newUser);
+        await setProfile(newUser.uid, {
+          user_id: newUser.uid,
+          full_name: validated.name,
+          username: null,
+          headline: null,
+          bio: null,
+          avatar_url: null,
+          location: null,
+          github_url: null,
+          linkedin_url: null,
+          email_public: null,
         });
-
-        if (error) {
-          if (error.message.includes("already registered")) {
-            toast({ title: "Sign up failed", description: "This email is already registered. Try logging in.", variant: "destructive" });
-          } else {
-            toast({ title: "Sign up failed", description: error.message, variant: "destructive" });
-          }
-        } else {
-          toast({
-            title: "Account created!",
-            description: "Please check your email to verify your account before logging in.",
-          });
-          setIsLogin(true);
-        }
+        toast({
+          title: "Account created!",
+          description: "Please check your email to verify your account before logging in.",
+        });
+        setIsLogin(true);
       }
-    } catch (err) {
+    } catch (err: any) {
       if (err instanceof z.ZodError) {
         const fieldErrors: Record<string, string> = {};
         err.errors.forEach((e) => {
           if (e.path[0]) fieldErrors[String(e.path[0])] = e.message;
         });
         setErrors(fieldErrors);
+      } else {
+        const msg = err?.message || "Something went wrong";
+        if (msg.includes("auth/invalid-credential") || msg.includes("Invalid login"))
+          toast({ title: "Login failed", description: "Invalid email or password.", variant: "destructive" });
+        else if (msg.includes("auth/email-already-in-use"))
+          toast({ title: "Sign up failed", description: "This email is already registered. Try logging in.", variant: "destructive" });
+        else
+          toast({ title: isLogin ? "Login failed" : "Sign up failed", description: msg, variant: "destructive" });
       }
     } finally {
       setLoading(false);

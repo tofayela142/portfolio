@@ -1,6 +1,6 @@
 import { useEffect, useState, ReactNode, createContext, useContext, useMemo } from "react";
 import { useParams, Link, useLocation } from "react-router-dom";
-import { supabase } from "@/integrations/supabase/client";
+import { getProfileByUsername, getTheme } from "@/lib/firestore";
 import { User } from "lucide-react";
 
 export interface PortfolioProfile {
@@ -73,36 +73,32 @@ const PortfolioLayout = ({ children }: PortfolioLayoutProps) => {
 
   useEffect(() => {
     if (!username) return;
-    supabase
-      .from("profiles")
-      .select("*")
-      .eq("username", username)
-      .maybeSingle()
-      .then(({ data }) => {
+    getProfileByUsername(username)
+      .then((data) => {
         if (data) {
-          setProfile(data as PortfolioProfile);
-          // Fetch theme settings for this user
-          supabase
-            .from("theme_settings")
-            .select("*")
-            .eq("user_id", data.user_id)
-            .maybeSingle()
-            .then(({ data: themeData }) => {
-              if (themeData) {
-                setTheme({
-                  primary_color: themeData.primary_color || "#00d4ff",
-                  mode: themeData.mode || "dark",
-                  font_preset: themeData.font_preset || "default",
-                  button_style: themeData.button_style || "rounded",
-                  gradient_enabled: themeData.gradient_enabled || false,
-                });
-              }
-              setLoading(false);
-            });
+          const p = { ...data, username: data.username ?? username } as PortfolioProfile;
+          setProfile(p);
+          document.title = [p.full_name || p.username, p.headline].filter(Boolean).join(" | ") || "Portfolio";
+          getTheme(data.id).then((themeData) => {
+            if (themeData) {
+              setTheme({
+                primary_color: themeData.primary_color || "#00d4ff",
+                mode: themeData.mode || "dark",
+                font_preset: themeData.font_preset || "default",
+                button_style: themeData.button_style || "rounded",
+                gradient_enabled: themeData.gradient_enabled || false,
+              });
+            }
+            setLoading(false);
+          }).catch(() => setLoading(false));
         } else {
           setNotFound(true);
           setLoading(false);
         }
+      })
+      .catch(() => {
+        setNotFound(true);
+        setLoading(false);
       });
   }, [username]);
 

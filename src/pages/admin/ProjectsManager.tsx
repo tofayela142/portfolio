@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import AdminLayout from "@/components/admin/AdminLayout";
 import { useAuth } from "@/contexts/AuthContext";
-import { supabase } from "@/integrations/supabase/client";
+import { getProjects, addProject, updateProject, deleteProject } from "@/lib/firestore";
 import { useToast } from "@/hooks/use-toast";
 import { Plus, Trash2, Save, Star, Eye, EyeOff, ExternalLink } from "lucide-react";
 
@@ -33,52 +33,52 @@ const ProjectsManager = () => {
 
   useEffect(() => {
     if (!user) return;
-    supabase.from("projects").select("*").eq("user_id", user.id).order("created_at", { ascending: false })
-      .then(({ data }) => setProjects(data || []));
+    getProjects(user.uid, false).then(setProjects);
   }, [user]);
 
   const handleSave = async () => {
     if (!editing || !user) return;
     setSaving(true);
+    const slug = editing.slug || editing.title.toLowerCase().replace(/\s+/g, "-").replace(/[^a-z0-9-]/g, "");
+    const payload = { ...editing, slug, user_id: user.uid };
 
-    const payload = {
-      ...editing,
-      user_id: user.id,
-      slug: editing.slug || editing.title.toLowerCase().replace(/\s+/g, "-").replace(/[^a-z0-9-]/g, ""),
-    };
-
-    if (editing.id) {
-      const { id, ...rest } = payload;
-      const { error } = await supabase.from("projects").update(rest).eq("id", id);
-      if (error) { toast({ title: "Error", description: error.message, variant: "destructive" }); }
-      else {
+    try {
+      if (editing.id) {
+        const { id, ...rest } = payload;
+        await updateProject(user.uid, id!, rest);
         setProjects((prev) => prev.map((p) => (p.id === id ? { ...p, ...rest } : p)));
         toast({ title: "Project updated!" });
         setEditing(null);
-      }
-    } else {
-      const { id, ...rest } = payload;
-      const { data, error } = await supabase.from("projects").insert(rest).select().single();
-      if (error) { toast({ title: "Error", description: error.message, variant: "destructive" }); }
-      else if (data) {
-        setProjects((prev) => [data, ...prev]);
+      } else {
+        const { id, ...rest } = payload;
+        const newId = await addProject(user.uid, rest);
+        setProjects((prev) => [{ id: newId, ...rest, created_at: new Date().toISOString() }, ...prev]);
         toast({ title: "Project created!" });
         setEditing(null);
       }
+    } catch (err: any) {
+      toast({ title: "Error", description: err?.message, variant: "destructive" });
     }
     setSaving(false);
   };
 
   const handleDelete = async (id: string) => {
-    const { error } = await supabase.from("projects").delete().eq("id", id);
-    if (error) toast({ title: "Error", description: error.message, variant: "destructive" });
-    else setProjects((prev) => prev.filter((p) => p.id !== id));
+    try {
+      await deleteProject(user!.uid, id);
+      setProjects((prev) => prev.filter((p) => p.id !== id));
+    } catch (err: any) {
+      toast({ title: "Error", description: err?.message, variant: "destructive" });
+    }
   };
 
   const toggleStatus = async (id: string, current: string) => {
     const newStatus = current === "published" ? "draft" : "published";
-    await supabase.from("projects").update({ status: newStatus }).eq("id", id);
-    setProjects((prev) => prev.map((p) => (p.id === id ? { ...p, status: newStatus } : p)));
+    try {
+      await updateProject(user!.uid, id, { status: newStatus });
+      setProjects((prev) => prev.map((p) => (p.id === id ? { ...p, status: newStatus } : p)));
+    } catch (err: any) {
+      toast({ title: "Error", description: err?.message, variant: "destructive" });
+    }
   };
 
   const inputClass = "w-full px-4 py-2.5 rounded-lg bg-secondary text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary";

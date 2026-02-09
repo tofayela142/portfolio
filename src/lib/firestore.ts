@@ -1,0 +1,338 @@
+import {
+  collection,
+  doc,
+  getDoc,
+  getDocs,
+  setDoc,
+  updateDoc,
+  addDoc,
+  deleteDoc,
+  query,
+  where,
+  orderBy,
+  limit,
+  writeBatch,
+  type DocumentData,
+} from "firebase/firestore";
+import { db } from "./firebase";
+
+const PROFILES = "profiles";
+const MESSAGES = "messages";
+
+// Profile: stored by userId. Query by username for public view.
+export interface ProfileData {
+  user_id: string;
+  username: string | null;
+  full_name: string | null;
+  headline: string | null;
+  bio: string | null;
+  avatar_url: string | null;
+  location: string | null;
+  github_url: string | null;
+  linkedin_url: string | null;
+  email_public: string | null;
+  created_at?: string;
+  updated_at?: string;
+}
+
+export async function getProfileByUserId(userId: string): Promise<(ProfileData & { id: string }) | null> {
+  const ref = doc(db, PROFILES, userId);
+  const snap = await getDoc(ref);
+  if (!snap.exists()) return null;
+  return { id: snap.id, ...snap.data() } as ProfileData & { id: string };
+}
+
+export async function getProfileByUsername(username: string): Promise<(ProfileData & { id: string }) | null> {
+  const q = query(
+    collection(db, PROFILES),
+    where("username", "==", username),
+    limit(1)
+  );
+  const snap = await getDocs(q);
+  if (snap.empty) return null;
+  const d = snap.docs[0];
+  return { id: d.id, ...d.data() } as ProfileData & { id: string };
+}
+
+export async function setProfile(userId: string, data: Partial<ProfileData>): Promise<void> {
+  const ref = doc(db, PROFILES, userId);
+  const existing = await getDoc(ref);
+  const payload = {
+    ...data,
+    updated_at: new Date().toISOString(),
+  };
+  if (existing.exists()) {
+    await updateDoc(ref, payload);
+  } else {
+    await setDoc(ref, { user_id: userId, created_at: new Date().toISOString(), ...payload });
+  }
+}
+
+/** Returns the first profile (e.g. for landing hero). */
+export async function getFirstProfile(): Promise<(ProfileData & { id: string }) | null> {
+  const q = query(collection(db, PROFILES), limit(1));
+  const snap = await getDocs(q);
+  if (snap.empty) return null;
+  const d = snap.docs[0];
+  return { id: d.id, ...d.data() } as ProfileData & { id: string };
+}
+
+// Subcollections under profiles/{userId}
+const sub = (userId: string) => ({
+  projects: () => collection(db, PROFILES, userId, "projects"),
+  posts: () => collection(db, PROFILES, userId, "posts"),
+  education: () => collection(db, PROFILES, userId, "education"),
+  experience: () => collection(db, PROFILES, userId, "experience"),
+  skill_groups: () => collection(db, PROFILES, userId, "skill_groups"),
+  languages: () => collection(db, PROFILES, userId, "languages"),
+  achievements: () => collection(db, PROFILES, userId, "achievements"),
+  theme: () => doc(db, PROFILES, userId, "theme", "settings"),
+  postComments: (postId: string) => collection(db, PROFILES, userId, "posts", postId, "comments"),
+});
+
+export async function getProjects(userId: string, onlyPublished = false): Promise<any[]> {
+  const coll = sub(userId).projects();
+  const snap = onlyPublished
+    ? await getDocs(query(coll, where("status", "==", "published"), orderBy("created_at", "desc")))
+    : await getDocs(query(coll, orderBy("created_at", "desc")));
+  return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+}
+
+export async function getFeaturedProjects(userId: string, count: number): Promise<any[]> {
+  const q = query(
+    sub(userId).projects(),
+    where("status", "==", "published"),
+    where("featured", "==", true),
+    orderBy("created_at", "desc"),
+    limit(count)
+  );
+  const snap = await getDocs(q);
+  return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+}
+
+export async function getProject(userId: string, projectId: string): Promise<any | null> {
+  const ref = doc(db, PROFILES, userId, "projects", projectId);
+  const snap = await getDoc(ref);
+  return snap.exists() ? { id: snap.id, ...snap.data() } : null;
+}
+
+export async function addProject(userId: string, data: DocumentData): Promise<string> {
+  const ref = await addDoc(sub(userId).projects(), {
+    ...data,
+    created_at: new Date().toISOString(),
+    updated_at: new Date().toISOString(),
+  });
+  return ref.id;
+}
+
+export async function updateProject(userId: string, projectId: string, data: Partial<DocumentData>): Promise<void> {
+  const ref = doc(db, PROFILES, userId, "projects", projectId);
+  await updateDoc(ref, { ...data, updated_at: new Date().toISOString() });
+}
+
+export async function deleteProject(userId: string, projectId: string): Promise<void> {
+  await deleteDoc(doc(db, PROFILES, userId, "projects", projectId));
+}
+
+// Posts
+export async function getPosts(userId: string, onlyPublished = false): Promise<any[]> {
+  const coll = sub(userId).posts();
+  const snap = onlyPublished
+    ? await getDocs(query(coll, where("published", "==", true), orderBy("created_at", "desc")))
+    : await getDocs(query(coll, orderBy("created_at", "desc")));
+  return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+}
+
+export async function getPostBySlug(userId: string, slug: string): Promise<any | null> {
+  const q = query(sub(userId).posts(), where("slug", "==", slug), limit(1));
+  const snap = await getDocs(q);
+  if (snap.empty) return null;
+  const d = snap.docs[0];
+  return { id: d.id, ...d.data() };
+}
+
+export async function getPostById(userId: string, postId: string): Promise<any | null> {
+  const ref = doc(db, PROFILES, userId, "posts", postId);
+  const snap = await getDoc(ref);
+  return snap.exists() ? { id: snap.id, ...snap.data() } : null;
+}
+
+export async function addPost(userId: string, data: DocumentData): Promise<string> {
+  const ref = await addDoc(sub(userId).posts(), {
+    ...data,
+    user_id: userId,
+    created_at: new Date().toISOString(),
+    updated_at: new Date().toISOString(),
+  });
+  return ref.id;
+}
+
+export async function updatePost(userId: string, postId: string, data: Partial<DocumentData>): Promise<void> {
+  const ref = doc(db, PROFILES, userId, "posts", postId);
+  await updateDoc(ref, { ...data, updated_at: new Date().toISOString() });
+}
+
+export async function deletePost(userId: string, postId: string): Promise<void> {
+  await deleteDoc(doc(db, PROFILES, userId, "posts", postId));
+}
+
+// Comments (subcollection of post)
+export async function getComments(userId: string, postId: string): Promise<any[]> {
+  const q = query(
+    sub(userId).postComments(postId),
+    where("approved", "==", true),
+    orderBy("created_at", "asc")
+  );
+  const snap = await getDocs(q);
+  return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+}
+
+export async function addComment(userId: string, postId: string, data: { author_name: string; comment_text: string }): Promise<void> {
+  await addDoc(sub(userId).postComments(postId), {
+    ...data,
+    approved: false,
+    created_at: new Date().toISOString(),
+  });
+}
+
+export async function approveComment(userId: string, postId: string, commentId: string): Promise<void> {
+  const ref = doc(db, PROFILES, userId, "posts", postId, "comments", commentId);
+  await updateDoc(ref, { approved: true });
+}
+
+export async function deleteComment(userId: string, postId: string, commentId: string): Promise<void> {
+  await deleteDoc(doc(db, PROFILES, userId, "posts", postId, "comments", commentId));
+}
+
+// Get all comments for moderation (all posts by user): we need to list all posts then for each post get comments
+export async function getAllCommentsForUser(userId: string): Promise<{ comment: any; postTitle: string; postId: string }[]> {
+  const posts = await getPosts(userId, false);
+  const result: { comment: any; postTitle: string; postId: string }[] = [];
+  for (const post of posts) {
+    const q = query(sub(userId).postComments(post.id), orderBy("created_at", "desc"));
+    const snap = await getDocs(q);
+    snap.docs.forEach((d) => {
+      result.push({ comment: { id: d.id, ...d.data() }, postTitle: post.title, postId: post.id });
+    });
+  }
+  result.sort((a, b) => new Date(b.comment.created_at).getTime() - new Date(a.comment.created_at).getTime());
+  return result;
+}
+
+// Education, experience, skill_groups, languages, achievements
+const resumeCollections = ["education", "experience", "skill_groups", "languages", "achievements"] as const;
+export type ResumeSection = (typeof resumeCollections)[number];
+
+export async function getResumeSection(userId: string, section: ResumeSection): Promise<any[]> {
+  const coll = (sub(userId) as any)[section]?.();
+  if (!coll) return [];
+  const q = query(coll, orderBy("sort_order", "asc"));
+  const snap = await getDocs(q);
+  return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+}
+
+export async function getAllResumeSections(userId: string): Promise<Record<ResumeSection, any[]>> {
+  const out = { education: [], experience: [], skill_groups: [], languages: [], achievements: [] } as Record<ResumeSection, any[]>;
+  await Promise.all(
+    resumeCollections.map(async (section) => {
+      const coll = (sub(userId) as any)[section]?.();
+      if (!coll) return;
+      const q = query(coll, orderBy("sort_order", "asc"));
+      const snap = await getDocs(q);
+      out[section] = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    })
+  );
+  return out;
+}
+
+export async function addResumeItem(userId: string, section: ResumeSection, data: DocumentData): Promise<string> {
+  const coll = (sub(userId) as any)[section]?.();
+  if (!coll) throw new Error("Invalid section");
+  const ref = await addDoc(coll, { ...data, user_id: userId, sort_order: 0 });
+  return ref.id;
+}
+
+export async function updateResumeItem(userId: string, section: ResumeSection, itemId: string, data: Partial<DocumentData>): Promise<void> {
+  const ref = doc(db, PROFILES, userId, section, itemId);
+  await updateDoc(ref, data);
+}
+
+export async function deleteResumeItem(userId: string, section: ResumeSection, itemId: string): Promise<void> {
+  await deleteDoc(doc(db, PROFILES, userId, section, itemId));
+}
+
+export async function saveAllResumeItems(userId: string, section: ResumeSection, items: any[]): Promise<void> {
+  const batch = writeBatch(db);
+  items.forEach((item, idx) => {
+    const ref = doc(db, PROFILES, userId, section, item.id);
+    const { id, created_at, ...rest } = item;
+    batch.update(ref, { ...rest, sort_order: idx });
+  });
+  await batch.commit();
+}
+
+// Theme
+export async function getTheme(userId: string): Promise<any | null> {
+  const ref = sub(userId).theme();
+  const snap = await getDoc(ref);
+  return snap.exists() ? snap.data() : null;
+}
+
+export async function setTheme(userId: string, data: DocumentData): Promise<void> {
+  const ref = sub(userId).theme();
+  await setDoc(ref, { user_id: userId, ...data }, { merge: true });
+}
+
+// Messages
+export async function getMessages(userId: string): Promise<any[]> {
+  const q = query(
+    collection(db, MESSAGES),
+    where("user_id", "==", userId),
+    orderBy("created_at", "desc")
+  );
+  const snap = await getDocs(q);
+  return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+}
+
+export async function getUnreadMessagesCount(userId: string): Promise<number> {
+  const q = query(
+    collection(db, MESSAGES),
+    where("user_id", "==", userId),
+    where("read", "==", false)
+  );
+  const snap = await getDocs(q);
+  return snap.size;
+}
+
+export async function addMessage(data: { user_id: string; name: string; email: string; subject: string; message: string }): Promise<void> {
+  await addDoc(collection(db, MESSAGES), {
+    ...data,
+    read: false,
+    created_at: new Date().toISOString(),
+  });
+}
+
+export async function toggleMessageRead(messageId: string, read: boolean): Promise<void> {
+  const ref = doc(db, MESSAGES, messageId);
+  await updateDoc(ref, { read: !read });
+}
+
+export async function deleteMessage(messageId: string): Promise<void> {
+  await deleteDoc(doc(db, MESSAGES, messageId));
+}
+
+// Dashboard counts
+export async function getDashboardCounts(userId: string): Promise<{ projects: number; posts: number; messages: number; comments: number }> {
+  const [projectsSnap, postsSnap, messagesSnap, allComments] = await Promise.all([
+    getDocs(collection(db, PROFILES, userId, "projects")),
+    getDocs(collection(db, PROFILES, userId, "posts")),
+    getDocs(query(collection(db, MESSAGES), where("user_id", "==", userId))),
+    getAllCommentsForUser(userId),
+  ]);
+  return {
+    projects: projectsSnap.size,
+    posts: postsSnap.size,
+    messages: messagesSnap.size,
+    comments: allComments.length,
+  };
+}
