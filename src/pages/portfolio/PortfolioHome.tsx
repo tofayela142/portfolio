@@ -1,0 +1,336 @@
+import { useEffect, useState, useMemo } from "react";
+import { Link } from "react-router-dom";
+import { motion } from "framer-motion";
+import { FolderOpen, BookOpen, MessageSquare, User, GraduationCap, Briefcase, Code2, ExternalLink, Github, ArrowRight, Calendar, Clock, Smartphone, Cpu, Wrench, Brain, Layers } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import PortfolioLayout, { usePortfolioProfile } from "@/components/portfolio/PortfolioLayout";
+
+const iconMap: Record<string, any> = {
+  "programming": Code2,
+  "mobile": Smartphone,
+  "software": Smartphone,
+  "iot": Cpu,
+  "embedded": Cpu,
+  "ai": Brain,
+  "ml": Brain,
+  "machine": Brain,
+  "tool": Wrench,
+  "platform": Wrench,
+};
+
+const getGroupIcon = (name: string) => {
+  const lower = name.toLowerCase();
+  for (const [key, Icon] of Object.entries(iconMap)) {
+    if (lower.includes(key)) return Icon;
+  }
+  return Layers;
+};
+
+const PortfolioHomeContent = () => {
+  const profile = usePortfolioProfile();
+  const [projects, setProjects] = useState<any[]>([]);
+  const [allProjects, setAllProjects] = useState<any[]>([]);
+  const [posts, setPosts] = useState<any[]>([]);
+  const [education, setEducation] = useState<any[]>([]);
+  const [experience, setExperience] = useState<any[]>([]);
+  const [skillGroups, setSkillGroups] = useState<any[]>([]);
+
+  useEffect(() => {
+    const uid = profile.user_id;
+    supabase.from("projects").select("*").eq("user_id", uid).eq("status", "published").eq("featured", true).limit(3)
+      .then(({ data }) => setProjects(data || []));
+    supabase.from("projects").select("id").eq("user_id", uid).eq("status", "published")
+      .then(({ data }) => setAllProjects(data || []));
+    supabase.from("posts").select("*").eq("user_id", uid).eq("published", true).order("created_at", { ascending: false }).limit(3)
+      .then(({ data }) => setPosts(data || []));
+    supabase.from("education").select("*").eq("user_id", uid).order("sort_order")
+      .then(({ data }) => setEducation(data || []));
+    supabase.from("experience").select("*").eq("user_id", uid).order("sort_order")
+      .then(({ data }) => setExperience(data || []));
+    supabase.from("skill_groups").select("*").eq("user_id", uid).order("sort_order")
+      .then(({ data }) => setSkillGroups(data || []));
+  }, [profile.user_id]);
+
+  const totalTech = new Set(skillGroups.flatMap(g => g.skills || [])).size;
+  const categories = new Set(allProjects.map(() => "").filter(Boolean));
+
+  return (
+    <>
+      {/* Hero */}
+      <section className="min-h-[80vh] flex items-center section-padding">
+        <div className="container-narrow">
+          <div className="grid grid-cols-1 md:grid-cols-[auto_1fr] gap-10 items-center">
+            <motion.div initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.6 }}>
+              <div className="relative">
+                <div className="absolute -inset-3 rounded-full bg-gradient-to-tr from-primary via-accent to-primary opacity-30 blur-xl animate-pulse" />
+                <div className="absolute -inset-1.5 rounded-full bg-gradient-to-tr from-primary via-accent to-primary" style={{ animation: "spin 8s linear infinite" }} />
+                <div className="relative w-48 h-48 md:w-56 md:h-56 rounded-full bg-card border-2 border-primary/30 overflow-hidden flex items-center justify-center">
+                  {profile.avatar_url ? (
+                    <img src={profile.avatar_url} alt={profile.full_name || ""} className="w-full h-full object-cover" />
+                  ) : (
+                    <User size={64} className="text-primary/40" />
+                  )}
+                </div>
+              </div>
+            </motion.div>
+
+            <motion.div initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }}>
+              {profile.headline && (
+                <span className="inline-block px-3 py-1 text-xs font-semibold tracking-wider uppercase rounded-full bg-primary/10 text-primary border border-primary/20 mb-6">
+                  {profile.headline}
+                </span>
+              )}
+              <h1 className="text-4xl sm:text-5xl md:text-6xl font-heading font-bold leading-tight mb-4">
+                Hi, I'm{" "}
+                <span className="text-gradient glow-text">
+                  {profile.full_name || profile.username}
+                </span>
+              </h1>
+              {profile.bio && <p className="text-lg text-muted-foreground mb-8 max-w-2xl">{profile.bio}</p>}
+              <div className="flex flex-wrap gap-3">
+                <Link to={`/u/${profile.username}/projects`} className="inline-flex items-center gap-2 px-6 py-3 rounded-lg bg-primary text-primary-foreground font-medium hover:bg-primary/90 transition-colors">
+                  <FolderOpen size={18} /> Projects
+                </Link>
+                <a href="#skills-section" className="inline-flex items-center gap-2 px-6 py-3 rounded-lg glass text-foreground font-medium hover:border-primary/30 transition-all">
+                  <Code2 size={18} /> Skills
+                </a>
+                <Link to={`/u/${profile.username}/blog`} className="inline-flex items-center gap-2 px-6 py-3 rounded-lg glass text-foreground font-medium hover:border-primary/30 transition-all">
+                  <BookOpen size={18} /> Blog
+                </Link>
+                <Link to={`/u/${profile.username}/contact`} className="inline-flex items-center gap-2 px-6 py-3 rounded-lg glass text-foreground font-medium hover:border-primary/30 transition-all">
+                  <MessageSquare size={18} /> Message Me
+                </Link>
+              </div>
+            </motion.div>
+          </div>
+        </div>
+      </section>
+
+      {/* Stats Cards */}
+      <section className="section-padding">
+        <div className="container-narrow">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+            {[
+              { value: `${allProjects.length}+`, label: "Projects" },
+              { value: `${totalTech}+`, label: "Technologies" },
+              { value: `${skillGroups.length}+`, label: "Skill Areas" },
+              { value: education.length > 0 && education[0].end_date ? new Date(education[0].end_date).getFullYear().toString() : "—", label: "Graduating" },
+            ].map((stat, i) => (
+              <motion.div key={i} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.1 }}
+                className="glass rounded-xl p-6 text-center border border-border/50 hover:border-primary/30 transition-all"
+              >
+                <p className="text-3xl font-heading font-bold text-primary">{stat.value}</p>
+                <p className="text-sm text-muted-foreground mt-1">{stat.label}</p>
+              </motion.div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Education */}
+      {education.length > 0 && (
+        <section className="py-12 bg-card/30">
+          <div className="container-narrow">
+            <div className="text-center mb-6">
+              <span className="inline-block px-3 py-1 text-xs font-semibold tracking-wider uppercase rounded-full bg-primary/10 text-primary border border-primary/20 mb-3">Education</span>
+              <h2 className="text-2xl font-heading font-bold text-foreground">Academic Background</h2>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {education.map((edu, i) => (
+                <motion.div key={edu.id} initial={{ opacity: 0, y: 15 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: i * 0.08 }}
+                  className="glass rounded-xl p-5 border border-border/50 hover:border-primary/30 transition-all"
+                >
+                  <div className="flex items-start gap-3">
+                    <div className="w-9 h-9 rounded-lg bg-primary/10 flex items-center justify-center shrink-0 mt-0.5">
+                      <GraduationCap size={18} className="text-primary" />
+                    </div>
+                    <div className="min-w-0">
+                      <h3 className="font-heading font-semibold text-foreground text-sm leading-snug">{edu.degree}</h3>
+                      <p className="text-primary text-xs mt-0.5">{edu.institution}</p>
+                      {edu.field_of_study && <p className="text-xs text-muted-foreground">{edu.field_of_study}</p>}
+                      {edu.description && <p className="text-xs text-muted-foreground mt-1">{edu.description}</p>}
+                      {(edu.start_date || edu.end_date) && (
+                        <p className="text-xs text-muted-foreground/60 mt-1">
+                          {edu.start_date && new Date(edu.start_date).getFullYear()}
+                          {edu.start_date && edu.end_date && " – "}
+                          {edu.end_date ? new Date(edu.end_date).getFullYear() : edu.start_date ? "Present" : ""}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                </motion.div>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* Experience */}
+      {experience.length > 0 && (
+        <section className="py-12">
+          <div className="container-narrow">
+            <div className="text-center mb-6">
+              <span className="inline-block px-3 py-1 text-xs font-semibold tracking-wider uppercase rounded-full bg-primary/10 text-primary border border-primary/20 mb-3">Career</span>
+              <h2 className="text-2xl font-heading font-bold text-foreground">Work Experience</h2>
+            </div>
+            <div className="space-y-3">
+              {experience.map((exp, i) => (
+                <motion.div key={exp.id} initial={{ opacity: 0, y: 15 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: i * 0.08 }}
+                  className="glass rounded-xl p-5 border border-border/50 hover:border-primary/30 transition-all"
+                >
+                  <div className="flex items-start gap-3">
+                    <div className="w-9 h-9 rounded-lg bg-primary/10 flex items-center justify-center shrink-0 mt-0.5">
+                      <Briefcase size={18} className="text-primary" />
+                    </div>
+                    <div className="min-w-0">
+                      <h3 className="font-heading font-semibold text-foreground text-sm leading-snug">{exp.position}</h3>
+                      <p className="text-primary text-xs">{exp.company}{exp.location && ` • ${exp.location}`}</p>
+                      {exp.description && <p className="text-xs text-muted-foreground mt-1">{exp.description}</p>}
+                      {(exp.start_date || exp.end_date) && (
+                        <p className="text-xs text-muted-foreground/60 mt-1">
+                          {exp.start_date && new Date(exp.start_date).toLocaleDateString("en", { month: "short", year: "numeric" })}
+                          {" – "}
+                          {exp.is_current ? "Present" : exp.end_date ? new Date(exp.end_date).toLocaleDateString("en", { month: "short", year: "numeric" }) : ""}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                </motion.div>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* Skills & Technologies */}
+      <section id="skills-section" className="py-12 bg-card/30">
+        <div className="container-narrow">
+          {skillGroups.length > 0 ? (
+            <>
+              <div className="text-center mb-6">
+                <span className="inline-block px-3 py-1 text-xs font-semibold tracking-wider uppercase rounded-full bg-primary/10 text-primary border border-primary/20 mb-3">Tech Stack</span>
+                <h2 className="text-2xl font-heading font-bold text-foreground">Skills & Technologies</h2>
+              </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
+              {skillGroups.map((group, i) => {
+                const IconComp = getGroupIcon(group.group_name);
+                return (
+                  <motion.div key={group.id} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.1 }}
+                    className="glass rounded-xl p-6 border border-border/50 hover:border-primary/30 transition-all"
+                  >
+                    <div className="flex items-center gap-3 mb-4">
+                      <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center">
+                        <IconComp size={20} className="text-primary" />
+                      </div>
+                      <h4 className="font-heading font-semibold text-foreground">{group.group_name}</h4>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      {(group.skills || []).map((skill: string) => (
+                        <span key={skill} className="px-3 py-1 text-xs rounded-lg border border-border/50 text-muted-foreground bg-secondary/50">{skill}</span>
+                      ))}
+                    </div>
+                  </motion.div>
+                );
+              })}
+            </div>
+            <div className="text-center mt-6">
+              <Link to={`/u/${profile.username}/about`} className="inline-flex items-center gap-2 text-primary hover:underline text-sm font-medium">
+                View full profile <ArrowRight size={14} />
+              </Link>
+            </div>
+            </>
+          ) : (
+            <div className="text-center py-8">
+              <Code2 size={32} className="text-muted-foreground/40 mx-auto mb-3" />
+              <p className="text-muted-foreground text-sm">No skills added yet. Add skills from the admin dashboard.</p>
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* Featured Projects */}
+      {projects.length > 0 && (
+        <section className="py-12">
+          <div className="container-narrow">
+            <div className="text-center mb-6">
+              <span className="inline-block px-3 py-1 text-xs font-semibold tracking-wider uppercase rounded-full bg-primary/10 text-primary border border-primary/20 mb-3">Portfolio</span>
+              <h2 className="text-2xl font-heading font-bold text-foreground">Featured Projects</h2>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              {projects.map((project, i) => (
+                <motion.div key={project.id} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.1 }}
+                  className="glass rounded-xl p-6 border border-border/50 hover:border-primary/30 transition-all flex flex-col"
+                >
+                  <div className="flex items-center justify-between mb-4">
+                    <span className="px-3 py-1 text-xs font-semibold rounded-full bg-primary/10 text-primary border border-primary/20 uppercase">{project.category}</span>
+                    {project.github_url && (
+                      <a href={project.github_url} target="_blank" rel="noopener noreferrer" className="text-muted-foreground hover:text-primary transition-colors">
+                        <Github size={18} />
+                      </a>
+                    )}
+                  </div>
+                  <h3 className="text-lg font-heading font-semibold text-foreground mb-2">{project.title}</h3>
+                  <p className="text-sm text-muted-foreground line-clamp-2 mb-4 flex-1">{project.description}</p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {(project.tech_stack || []).map((tech: string) => (
+                      <span key={tech} className="px-2 py-0.5 text-xs rounded border border-border/50 text-muted-foreground">{tech}</span>
+                    ))}
+                  </div>
+                </motion.div>
+              ))}
+            </div>
+            <div className="text-center mt-8">
+              <Link to={`/u/${profile.username}/projects`} className="inline-flex items-center gap-2 text-primary hover:underline text-sm font-medium">
+                View all projects <ArrowRight size={14} />
+              </Link>
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* Latest Posts */}
+      {posts.length > 0 && (
+        <section className="py-12 bg-card/30">
+          <div className="container-narrow">
+            <div className="text-center mb-6">
+              <span className="inline-block px-3 py-1 text-xs font-semibold tracking-wider uppercase rounded-full bg-primary/10 text-primary border border-primary/20 mb-3">Blog</span>
+              <h2 className="text-2xl font-heading font-bold text-foreground">Latest Posts</h2>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              {posts.map((post, i) => (
+                <motion.div key={post.id} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }}>
+                  <Link to={`/u/${profile.username}/blog/${post.slug}`} className="glass rounded-xl p-6 border border-border/50 hover:border-primary/30 transition-all block h-full">
+                    <div className="flex flex-wrap gap-1.5 mb-4">
+                      {(post.tags || []).map((tag: string) => (
+                        <span key={tag} className="px-2 py-0.5 text-xs rounded-full bg-primary/10 text-primary border border-primary/20">{tag}</span>
+                      ))}
+                    </div>
+                    <h3 className="font-heading font-semibold text-foreground mb-2 text-lg">{post.title}</h3>
+                    <p className="text-sm text-muted-foreground line-clamp-2 mb-4">{post.excerpt}</p>
+                    <div className="flex items-center gap-4 text-xs text-muted-foreground/60">
+                      <span className="inline-flex items-center gap-1"><Calendar size={12} /> {new Date(post.created_at).toLocaleDateString("en", { month: "short", day: "numeric", year: "numeric" })}</span>
+                      <span className="inline-flex items-center gap-1"><Clock size={12} /> {post.reading_time || "5 min read"}</span>
+                    </div>
+                  </Link>
+                </motion.div>
+              ))}
+            </div>
+            <div className="text-center mt-8">
+              <Link to={`/u/${profile.username}/blog`} className="inline-flex items-center gap-2 text-primary hover:underline text-sm font-medium">
+                Read more <ArrowRight size={14} />
+              </Link>
+            </div>
+          </div>
+        </section>
+      )}
+    </>
+  );
+};
+
+const PortfolioHome = () => (
+  <PortfolioLayout>
+    <PortfolioHomeContent />
+  </PortfolioLayout>
+);
+
+export default PortfolioHome;

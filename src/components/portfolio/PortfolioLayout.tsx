@@ -1,0 +1,199 @@
+import { useEffect, useState, ReactNode, createContext, useContext, useMemo } from "react";
+import { useParams, Link, useLocation } from "react-router-dom";
+import { supabase } from "@/integrations/supabase/client";
+import { User } from "lucide-react";
+
+export interface PortfolioProfile {
+  id: string;
+  user_id: string;
+  username: string;
+  full_name: string | null;
+  headline: string | null;
+  bio: string | null;
+  avatar_url: string | null;
+  location: string | null;
+  github_url: string | null;
+  linkedin_url: string | null;
+  email_public: string | null;
+}
+
+const PortfolioContext = createContext<PortfolioProfile | null>(null);
+
+export const usePortfolioProfile = () => {
+  const profile = useContext(PortfolioContext);
+  if (!profile) throw new Error("usePortfolioProfile must be used within PortfolioLayout");
+  return profile;
+};
+
+interface PortfolioLayoutProps {
+  children: ReactNode;
+}
+
+const fontPresetMap: Record<string, { heading: string; body: string; import: string }> = {
+  default: { heading: "'Space Grotesk', sans-serif", body: "'Inter', sans-serif", import: "" },
+  modern: { heading: "'Poppins', sans-serif", body: "'Open Sans', sans-serif", import: "https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&family=Open+Sans:wght@400;600&display=swap" },
+  elegant: { heading: "'Playfair Display', serif", body: "'Lato', sans-serif", import: "https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=Lato:wght@400;700&display=swap" },
+  mono: { heading: "'JetBrains Mono', monospace", body: "'IBM Plex Sans', sans-serif", import: "https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=IBM+Plex+Sans:wght@400;600&display=swap" },
+  bold: { heading: "'Bebas Neue', sans-serif", body: "'Roboto', sans-serif", import: "https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Roboto:wght@400;500;700&display=swap" },
+};
+
+function hexToHSL(hex: string): string {
+  let r = parseInt(hex.slice(1, 3), 16) / 255;
+  let g = parseInt(hex.slice(3, 5), 16) / 255;
+  let b = parseInt(hex.slice(5, 7), 16) / 255;
+  const max = Math.max(r, g, b), min = Math.min(r, g, b);
+  let h = 0, s = 0, l = (max + min) / 2;
+  if (max !== min) {
+    const d = max - min;
+    s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+    switch (max) {
+      case r: h = ((g - b) / d + (g < b ? 6 : 0)) / 6; break;
+      case g: h = ((b - r) / d + 2) / 6; break;
+      case b: h = ((r - g) / d + 4) / 6; break;
+    }
+  }
+  return `${Math.round(h * 360)} ${Math.round(s * 100)}% ${Math.round(l * 100)}%`;
+}
+
+interface ThemeSettings {
+  primary_color: string;
+  mode: string;
+  font_preset: string;
+  button_style: string;
+  gradient_enabled: boolean;
+}
+
+const PortfolioLayout = ({ children }: PortfolioLayoutProps) => {
+  const { username } = useParams<{ username: string }>();
+  const [profile, setProfile] = useState<PortfolioProfile | null>(null);
+  const [theme, setTheme] = useState<ThemeSettings | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [notFound, setNotFound] = useState(false);
+  const location = useLocation();
+
+  useEffect(() => {
+    if (!username) return;
+    supabase
+      .from("profiles")
+      .select("*")
+      .eq("username", username)
+      .maybeSingle()
+      .then(({ data }) => {
+        if (data) {
+          setProfile(data as PortfolioProfile);
+          // Fetch theme settings for this user
+          supabase
+            .from("theme_settings")
+            .select("*")
+            .eq("user_id", data.user_id)
+            .maybeSingle()
+            .then(({ data: themeData }) => {
+              if (themeData) {
+                setTheme({
+                  primary_color: themeData.primary_color || "#00d4ff",
+                  mode: themeData.mode || "dark",
+                  font_preset: themeData.font_preset || "default",
+                  button_style: themeData.button_style || "rounded",
+                  gradient_enabled: themeData.gradient_enabled || false,
+                });
+              }
+              setLoading(false);
+            });
+        } else {
+          setNotFound(true);
+          setLoading(false);
+        }
+      });
+  }, [username]);
+
+  // Build theme style overrides (must be before early returns)
+  const themeStyle = useMemo(() => {
+    if (!theme) return {};
+    const hsl = hexToHSL(theme.primary_color);
+    const fontConfig = fontPresetMap[theme.font_preset] || fontPresetMap.default;
+    return {
+      "--primary": hsl,
+      "--font-heading": fontConfig.heading,
+      "--font-body": fontConfig.body,
+    } as React.CSSProperties;
+  }, [theme]);
+
+  const fontImportUrl = theme ? (fontPresetMap[theme.font_preset]?.import || "") : "";
+  const isDark = !theme || theme.mode === "dark";
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-background">
+        <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+      </div>
+    );
+  }
+
+  if (notFound || !profile) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-background">
+        <div className="text-center">
+          <User size={48} className="text-muted-foreground mx-auto mb-4" />
+          <h1 className="text-2xl font-heading font-bold text-foreground">Portfolio not found</h1>
+          <p className="text-muted-foreground mt-2">The username "{username}" doesn't exist.</p>
+          <Link to="/" className="inline-block mt-4 text-primary hover:underline">Go Home</Link>
+        </div>
+      </div>
+    );
+  }
+
+  const navLinks = [
+    { to: `/u/${username}`, label: "Home" },
+    { to: `/u/${username}/about`, label: "About" },
+    { to: `/u/${username}/projects`, label: "Projects" },
+    { to: `/u/${username}/blog`, label: "Blog" },
+    { to: `/u/${username}/contact`, label: "Contact" },
+  ];
+
+  return (
+    <PortfolioContext.Provider value={profile}>
+      {fontImportUrl && <link rel="stylesheet" href={fontImportUrl} />}
+      <div className={`min-h-screen flex flex-col ${isDark ? "dark" : "light"}`} style={{ ...themeStyle, fontFamily: "var(--font-body)" }}>
+        <nav className="fixed top-0 left-0 right-0 z-50 glass">
+          <div className="max-w-6xl mx-auto flex items-center justify-between h-16 px-4">
+            <Link to={`/u/${username}`} className="flex items-center gap-2">
+              {profile.avatar_url && (
+                <img src={profile.avatar_url} alt="" className="w-8 h-8 rounded-full object-cover" />
+              )}
+              <span className="text-lg font-heading font-bold text-foreground">
+                {profile.full_name || username}
+              </span>
+            </Link>
+
+            <div className="hidden md:flex items-center gap-1">
+              {navLinks.map((link) => (
+                <Link
+                  key={link.to}
+                  to={link.to}
+                  className={`px-4 py-2 text-sm font-medium rounded-lg transition-all ${
+                    location.pathname === link.to
+                      ? "text-primary bg-primary/10"
+                      : "text-muted-foreground hover:text-foreground hover:bg-secondary"
+                  }`}
+                >
+                  {link.label}
+                </Link>
+              ))}
+            </div>
+          </div>
+        </nav>
+
+        <main className="flex-1 pt-16">{children}</main>
+
+        <footer className="border-t border-border/50 bg-card/30 py-6 px-4 text-center space-y-1">
+          <p className="text-sm text-muted-foreground">
+            © {new Date().getFullYear()} {profile.full_name}. All rights reserved.
+          </p>
+          <p className="text-xs text-muted-foreground/60">Developed by Sheikh Torikul Islam</p>
+        </footer>
+      </div>
+    </PortfolioContext.Provider>
+  );
+};
+
+export default PortfolioLayout;

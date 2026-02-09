@@ -1,0 +1,235 @@
+import { motion } from "framer-motion";
+import { Link } from "react-router-dom";
+import { ArrowRight, MessageSquare, BookOpen, FolderOpen, Smartphone, Cpu, Brain, Code2 } from "lucide-react";
+import HeroAvatar from "@/components/home/HeroAvatar";
+import Layout from "@/components/layout/Layout";
+import SectionHeading from "@/components/shared/SectionHeading";
+import ProjectCard from "@/components/shared/ProjectCard";
+import BlogCard from "@/components/shared/BlogCard";
+import { projects } from "@/data/projects";
+import { blogPosts } from "@/data/blogPosts";
+import { skillGroups } from "@/data/skills";
+import heroBg from "@/assets/hero-bg.jpg";
+
+const iconMap: Record<string, React.ReactNode> = {
+  Code2: <Code2 size={24} />,
+  Smartphone: <Smartphone size={24} />,
+  Cpu: <Cpu size={24} />,
+  Brain: <Brain size={24} />,
+  Wrench: <Code2 size={24} />,
+};
+
+const stats = [
+  { value: "4+", label: "Projects" },
+  { value: "5+", label: "Technologies" },
+  { value: "3+", label: "Research Areas" },
+  { value: "2026", label: "Graduating" },
+];
+
+const Index = () => {
+  const featuredProjects = projects.filter((p) => p.featured);
+
+  return (
+    <Layout>
+      {/* Hero Section */}
+      <section className="relative min-h-[90vh] flex items-center overflow-hidden">
+        <div
+          className="absolute inset-0 bg-cover bg-center opacity-20"
+          style={{ backgroundImage: `url(${heroBg})` }}
+        />
+        <div className="absolute inset-0 bg-gradient-to-b from-background/50 via-background/80 to-background" />
+
+        <div className="container-narrow relative z-10 px-4">
+          <div className="grid grid-cols-1 md:grid-cols-[auto_1fr] gap-10 items-center">
+            <div className="order-2 md:order-1">
+              <HeroAvatar />
+            </div>
+
+            <motion.div
+              initial={{ opacity: 0, y: 30 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.6 }}
+              className="order-1 md:order-2"
+            >
+              <span className="inline-block px-3 py-1 text-xs font-semibold tracking-wider uppercase rounded-full bg-primary/10 text-primary border border-primary/20 mb-6">
+                CS &amp; Telecommunication Engineering
+              </span>
+
+              <h1 className="text-4xl sm:text-5xl md:text-6xl font-heading font-bold leading-tight mb-4">
+                Hi, I'm{" "}
+                <span className="text-gradient glow-text">
+                  Sheikh Torikul Islam
+                </span>
+              </h1>
+
+              <p className="text-lg md:text-xl text-muted-foreground mb-8 max-w-2xl">
+                Android Developer and IoT-focused Engineering Student working on
+                real-world research and smart systems at NSTU, Bangladesh.
+              </p>
+
+              <div className="flex flex-wrap gap-3">
+                <Link
+                  to="/projects"
+                  className="inline-flex items-center gap-2 px-6 py-3 rounded-lg bg-primary text-primary-foreground font-medium hover:bg-primary/90 transition-colors"
+                >
+                  <FolderOpen size={18} />
+                  View Projects
+                </Link>
+                <Link
+                  to="/blog"
+                  className="inline-flex items-center gap-2 px-6 py-3 rounded-lg glass text-foreground font-medium hover:border-primary/30 transition-all"
+                >
+                  <BookOpen size={18} />
+                  Read Blog
+                </Link>
+                <Link
+                  to="/contact"
+                  className="inline-flex items-center gap-2 px-6 py-3 rounded-lg glass text-foreground font-medium hover:border-primary/30 transition-all"
+                >
+                  <MessageSquare size={18} />
+                  Message Me
+                </Link>
+              </div>
+            </motion.div>
+          </div>
+
+          {/* Stats */}
+          <motion.div
+            initial={{ opacity: 0, y: 30 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6, delay: 0.3 }}
+            className="mt-16 grid grid-cols-2 md:grid-cols-4 gap-4"
+          >
+            {stats.map((stat) => (
+              <div
+                key={stat.label}
+                className="glass rounded-xl p-5 text-center"
+              >
+                <div className="text-2xl md:text-3xl font-heading font-bold text-primary">
+                  {stat.value}
+                </div>
+                <div className="text-sm text-muted-foreground mt-1">
+                  {stat.label}
+                </div>
+              </div>
+            ))}
+          </motion.div>
+        </div>
+      </section>
+
+      {/* Featured Projects */}
+      <section className="section-padding">
+        <div className="container-narrow">
+          <SectionHeading
+            label="Portfolio"
+            title="Featured Projects"
+            description="Highlighted projects showcasing Android development, IoT systems, and research work."
+          />
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            {featuredProjects.map((project, index) => (
+              <ProjectCard
+                key={project.id}
+                project={project}
+                index={index}
+              />
+            ))}
+          </div>
+          <div className="text-center mt-8">
+            <Link
+              to="/projects"
+              className="inline-flex items-center gap-2 text-sm text-primary hover:underline"
+            >
+              View all projects <ArrowRight size={14} />
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      {/* Skills Preview */}
+      <section className="section-padding bg-card/30">
+        <div className="container-narrow">
+          <SectionHeading
+            label="Tech Stack"
+            title="Skills & Technologies"
+            description="Core technologies I work with across mobile, IoT, and AI domains."
+          />
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {skillGroups.slice(0, 3).map((group, index) => (
+              <motion.div
+                key={group.title}
+                initial={{ opacity: 0, y: 20 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ duration: 0.4, delay: index * 0.1 }}
+                className="glass rounded-xl p-6"
+              >
+                <div className="flex items-center gap-3 mb-4">
+                  <div className="p-2 rounded-lg bg-primary/10 text-primary">
+                    {iconMap[group.icon]}
+                  </div>
+                  <h3 className="font-heading font-semibold text-foreground">
+                    {group.title}
+                  </h3>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {group.skills.map((skill) => (
+                    <span
+                      key={skill}
+                      className="px-2.5 py-1 text-xs rounded-md bg-secondary text-muted-foreground"
+                    >
+                      {skill}
+                    </span>
+                  ))}
+                </div>
+              </motion.div>
+            ))}
+          </div>
+          <div className="text-center mt-8">
+            <Link
+              to="/skills"
+              className="inline-flex items-center gap-2 text-sm text-primary hover:underline"
+            >
+              View full tech stack <ArrowRight size={14} />
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      {/* Latest Blog Posts */}
+      <section className="section-padding">
+        <div className="container-narrow">
+          <SectionHeading
+            label="Blog"
+            title="Latest Posts"
+            description="Thoughts on Android development, IoT, and engineering research."
+          />
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            {blogPosts.slice(0, 3).map((post, index) => (
+              <BlogCard key={post.id} post={post} index={index} />
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Contact Preview */}
+      <section className="section-padding bg-card/30">
+        <div className="container-narrow text-center">
+          <SectionHeading
+            label="Get in Touch"
+            title="Let's Work Together"
+            description="Interested in research collaboration, internships, or Android development projects? Let's connect."
+          />
+          <Link
+            to="/contact"
+            className="inline-flex items-center gap-2 px-8 py-3 rounded-lg bg-primary text-primary-foreground font-medium hover:bg-primary/90 transition-colors"
+          >
+            <MessageSquare size={18} />
+            Send a Message
+          </Link>
+        </div>
+      </section>
+    </Layout>
+  );
+};
+
+export default Index;

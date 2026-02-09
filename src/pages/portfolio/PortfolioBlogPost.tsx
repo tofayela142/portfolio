@@ -1,0 +1,140 @@
+import { useEffect, useState } from "react";
+import { useParams, Link } from "react-router-dom";
+import { motion } from "framer-motion";
+import { ArrowLeft, Calendar, Clock, Send } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { useToast } from "@/hooks/use-toast";
+import PortfolioLayout, { usePortfolioProfile } from "@/components/portfolio/PortfolioLayout";
+
+const PortfolioBlogPostContent = () => {
+  const profile = usePortfolioProfile();
+  const { slug } = useParams<{ slug: string }>();
+  const { toast } = useToast();
+  const [post, setPost] = useState<any>(null);
+  const [comments, setComments] = useState<any[]>([]);
+  const [commentName, setCommentName] = useState("");
+  const [commentText, setCommentText] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [honeypot, setHoneypot] = useState("");
+  const [lastSubmit, setLastSubmit] = useState(0);
+
+  useEffect(() => {
+    if (!slug) return;
+    supabase.from("posts").select("*").eq("user_id", profile.user_id).eq("slug", slug).eq("published", true).maybeSingle()
+      .then(({ data }) => setPost(data));
+    supabase.from("posts").select("id").eq("user_id", profile.user_id).eq("slug", slug).maybeSingle()
+      .then(({ data }) => {
+        if (data) {
+          supabase.from("comments").select("*").eq("post_id", data.id).eq("approved", true).order("created_at")
+            .then(({ data: cData }) => setComments(cData || []));
+        }
+      });
+  }, [profile.user_id, slug]);
+
+  const handleComment = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (honeypot) return;
+    if (Date.now() - lastSubmit < 30000) {
+      toast({ title: "Too fast", description: "Please wait before submitting another comment.", variant: "destructive" });
+      return;
+    }
+    if (!commentName.trim() || !commentText.trim() || !post) return;
+    setSubmitting(true);
+
+    const { error } = await supabase.from("comments").insert({
+      post_id: post.id,
+      author_name: commentName.trim().slice(0, 100),
+      comment_text: commentText.trim().slice(0, 1000),
+    });
+
+    if (error) toast({ title: "Error", description: error.message, variant: "destructive" });
+    else {
+      toast({ title: "Comment submitted!", description: "Your comment is awaiting moderation." });
+      setCommentName("");
+      setCommentText("");
+      setLastSubmit(Date.now());
+    }
+    setSubmitting(false);
+  };
+
+  if (!post) {
+    return (
+      <div className="section-padding container-narrow text-center">
+        <h1 className="text-2xl font-heading font-bold text-foreground">Post not found</h1>
+        <Link to={`/u/${profile.username}/blog`} className="inline-flex items-center gap-2 mt-4 text-primary hover:underline">
+          <ArrowLeft size={16} /> Back to Blog
+        </Link>
+      </div>
+    );
+  }
+
+  return (
+    <article className="section-padding">
+      <div className="container-narrow max-w-3xl">
+        <Link to={`/u/${profile.username}/blog`} className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-primary transition-colors mb-8">
+          <ArrowLeft size={16} /> Back to Blog
+        </Link>
+
+        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
+          <div className="flex flex-wrap gap-1.5 mb-4">
+            {(post.tags || []).map((tag: string) => (
+              <span key={tag} className="px-2.5 py-1 text-xs rounded-md bg-primary/10 text-primary border border-primary/20">{tag}</span>
+            ))}
+          </div>
+
+          <h1 className="text-3xl md:text-4xl font-heading font-bold text-foreground mb-4">{post.title}</h1>
+
+          <div className="flex items-center gap-4 text-sm text-muted-foreground mb-10">
+            <span className="flex items-center gap-1.5"><Calendar size={14} />{new Date(post.created_at).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}</span>
+            <span className="flex items-center gap-1.5"><Clock size={14} />{post.reading_time}</span>
+          </div>
+
+          <div className="prose prose-invert prose-cyan max-w-none">
+            {post.content.split("\n\n").map((p: string, i: number) => {
+              if (p.startsWith("## ")) return <h2 key={i} className="text-xl font-heading font-semibold text-foreground mt-8 mb-4">{p.replace("## ", "")}</h2>;
+              return <p key={i} className="text-muted-foreground leading-relaxed mb-4">{p.trim()}</p>;
+            })}
+          </div>
+
+          {comments.length > 0 && (
+            <div className="mt-12 pt-8 border-t border-border/50">
+              <h3 className="text-lg font-heading font-semibold text-foreground mb-4">Comments ({comments.length})</h3>
+              <div className="space-y-4">
+                {comments.map((c) => (
+                  <div key={c.id} className="glass rounded-lg p-4">
+                    <p className="text-sm font-medium text-foreground">{c.author_name}</p>
+                    <p className="text-sm text-muted-foreground mt-1">{c.comment_text}</p>
+                    <p className="text-xs text-muted-foreground/60 mt-2">{new Date(c.created_at).toLocaleDateString()}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <div className="mt-10 pt-8 border-t border-border/50">
+            <h3 className="text-lg font-heading font-semibold text-foreground mb-4">Leave a Comment</h3>
+            <form onSubmit={handleComment} className="space-y-4">
+              <input type="text" value={honeypot} onChange={(e) => setHoneypot(e.target.value)} className="hidden" tabIndex={-1} autoComplete="off" />
+              <input type="text" placeholder="Your name" value={commentName} onChange={(e) => setCommentName(e.target.value)} maxLength={100}
+                className="w-full px-4 py-2.5 rounded-lg glass text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary" required />
+              <textarea placeholder="Write your comment..." value={commentText} onChange={(e) => setCommentText(e.target.value)} maxLength={1000} rows={4}
+                className="w-full px-4 py-2.5 rounded-lg glass text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary resize-none" required />
+              <button type="submit" disabled={submitting}
+                className="inline-flex items-center gap-2 px-6 py-2.5 rounded-lg bg-primary text-primary-foreground font-medium hover:bg-primary/90 transition-colors disabled:opacity-50">
+                <Send size={16} /> {submitting ? "Submitting..." : "Submit Comment"}
+              </button>
+            </form>
+          </div>
+        </motion.div>
+      </div>
+    </article>
+  );
+};
+
+const PortfolioBlogPost = () => (
+  <PortfolioLayout>
+    <PortfolioBlogPostContent />
+  </PortfolioLayout>
+);
+
+export default PortfolioBlogPost;
