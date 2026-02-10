@@ -290,13 +290,16 @@ export async function setTheme(userId: string, data: DocumentData): Promise<void
 
 // Messages
 export async function getMessages(userId: string): Promise<any[]> {
-  const q = query(
-    collection(db, MESSAGES),
-    where("user_id", "==", userId),
-    orderBy("created_at", "desc")
-  );
+  // Use a minimal query so we don't depend on created_at existing on all legacy docs.
+  // We'll sort client-side by created_at when present.
+  const q = query(collection(db, MESSAGES), where("user_id", "==", userId));
   const snap = await getDocs(q);
-  return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+  const items = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+  return items.sort((a, b) => {
+    const aTime = a.created_at ? new Date(a.created_at).getTime() : 0;
+    const bTime = b.created_at ? new Date(b.created_at).getTime() : 0;
+    return bTime - aTime;
+  });
 }
 
 export async function getUnreadMessagesCount(userId: string): Promise<number> {
