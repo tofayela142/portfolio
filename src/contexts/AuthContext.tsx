@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useState, ReactNode } from "react";
 import { onAuthStateChanged, type User } from "firebase/auth";
 import { auth } from "@/lib/firebase";
-import { getProfileByUserId, type ProfileData } from "@/lib/firestore";
+import { getProfileByUserId, type ProfileData, isDeveloperAdmin } from "@/lib/firestore";
 
 export interface Profile extends ProfileData {
   id: string;
@@ -12,6 +12,7 @@ interface AuthContextType {
   session: { user: User } | null;
   profile: Profile | null;
   loading: boolean;
+  isDeveloperAdmin: boolean;
   signOut: () => Promise<void>;
   refreshProfile: () => Promise<void>;
 }
@@ -21,6 +22,7 @@ const AuthContext = createContext<AuthContextType>({
   session: null,
   profile: null,
   loading: true,
+  isDeveloperAdmin: false,
   signOut: async () => {},
   refreshProfile: async () => {},
 });
@@ -32,6 +34,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [session, setSession] = useState<{ user: User } | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [loading, setLoading] = useState(true);
+  const [isDevAdmin, setIsDevAdmin] = useState(false);
 
   const fetchProfile = async (userId: string) => {
     const data = await getProfileByUserId(userId);
@@ -47,6 +50,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     const unsubscribe = onAuthStateChanged(auth, (firebaseUser) => {
       setUser(firebaseUser ?? null);
       setSession(firebaseUser ? { user: firebaseUser } : null);
+      setIsDevAdmin(isDeveloperAdmin(firebaseUser?.email || null));
       if (firebaseUser) {
         fetchProfile(firebaseUser.uid).finally(() => setLoading(false));
       } else {
@@ -65,7 +69,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   };
 
   return (
-    <AuthContext.Provider value={{ user, session, profile, loading, signOut, refreshProfile }}>
+    <AuthContext.Provider value={{ user, session, profile, loading, isDeveloperAdmin: isDevAdmin, signOut, refreshProfile }}>
       {children}
     </AuthContext.Provider>
   );

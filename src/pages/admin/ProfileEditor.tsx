@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect } from "react";
 import AdminLayout from "@/components/admin/AdminLayout";
 import { useAuth } from "@/contexts/AuthContext";
-import { setProfile, isUsernameAvailable } from "@/lib/firestore";
+import { setProfile, isUsernameAvailable, isDeveloperAdmin, DEMO_USERNAME } from "@/lib/firestore";
 import { uploadAvatar } from "@/lib/storage";
 import { useToast } from "@/hooks/use-toast";
 import { Camera, Save, User } from "lucide-react";
@@ -43,6 +43,19 @@ const ProfileEditor = () => {
 
   const handleSave = async () => {
     if (!user) return;
+    
+    // Check if trying to edit demo profile - only developer admin can edit
+    const isDemoProfile = (profile?.username || "").toLowerCase() === DEMO_USERNAME.toLowerCase() ||
+                          form.username.toLowerCase() === DEMO_USERNAME.toLowerCase();
+    if (isDemoProfile && !isDeveloperAdmin(user.email)) {
+      toast({
+        title: "Access denied",
+        description: "Only the developer admin can edit the demo profile.",
+        variant: "destructive",
+      });
+      return;
+    }
+    
     const trimmedUsername = form.username.trim();
     if (trimmedUsername && trimmedUsername.length >= 2) {
       const available = await isUsernameAvailable(trimmedUsername, user.uid);
@@ -57,7 +70,7 @@ const ProfileEditor = () => {
     }
     setSaving(true);
     try {
-      await setProfile(user.uid, form);
+      await setProfile(user.uid, form, user.email);
       toast({ title: "Profile saved!" });
       await refreshProfile();
     } catch (err: any) {
@@ -73,6 +86,18 @@ const ProfileEditor = () => {
   const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file || !user) return;
+    
+    // Check if trying to edit demo profile - only developer admin can edit
+    const isDemoProfile = (profile?.username || "").toLowerCase() === DEMO_USERNAME.toLowerCase();
+    if (isDemoProfile && !isDeveloperAdmin(user.email)) {
+      toast({
+        title: "Access denied",
+        description: "Only the developer admin can edit the demo profile.",
+        variant: "destructive",
+      });
+      return;
+    }
+    
     if (!file.type.startsWith("image/")) {
       toast({ title: "Invalid file", description: "Please upload an image.", variant: "destructive" });
       return;
@@ -85,7 +110,7 @@ const ProfileEditor = () => {
     setUploading(true);
     try {
       const publicUrl = await uploadAvatar(user.uid, file);
-      await setProfile(user.uid, { avatar_url: publicUrl });
+      await setProfile(user.uid, { avatar_url: publicUrl }, user.email);
       toast({ title: "Avatar updated!" });
       await refreshProfile();
     } catch (err: any) {
@@ -107,24 +132,32 @@ const ProfileEditor = () => {
         <div className="flex items-center gap-6">
           <div className="relative group">
             <div className="w-24 h-24 rounded-full bg-card border-2 border-primary/30 overflow-hidden flex items-center justify-center">
-              {profile?.avatar_url ? (
+              {(profile?.username || "").toLowerCase() === DEMO_USERNAME.toLowerCase() ? (
+                <img src="/Pro.png" alt="Avatar" className="w-full h-full object-cover" />
+              ) : profile?.avatar_url ? (
                 <img src={profile.avatar_url} alt="Avatar" className="w-full h-full object-cover" />
               ) : (
                 <User size={36} className="text-muted-foreground" />
               )}
             </div>
-            <input ref={fileInputRef} type="file" accept="image/*" onChange={handleAvatarUpload} className="hidden" />
-            <button
-              onClick={() => fileInputRef.current?.click()}
-              disabled={uploading}
-              className="absolute inset-0 rounded-full bg-background/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center"
-            >
-              <Camera size={20} className="text-primary" />
-            </button>
+            {(profile?.username || "").toLowerCase() !== DEMO_USERNAME.toLowerCase() && (
+              <>
+                <input ref={fileInputRef} type="file" accept="image/*" onChange={handleAvatarUpload} className="hidden" />
+                <button
+                  onClick={() => fileInputRef.current?.click()}
+                  disabled={uploading}
+                  className="absolute inset-0 rounded-full bg-background/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center"
+                >
+                  <Camera size={20} className="text-primary" />
+                </button>
+              </>
+            )}
           </div>
           <div>
             <h3 className="font-heading font-semibold text-foreground">Profile Photo</h3>
-            <p className="text-xs text-muted-foreground">{uploading ? "Uploading..." : "Click to change"}</p>
+            <p className="text-xs text-muted-foreground">
+              {(profile?.username || "").toLowerCase() === DEMO_USERNAME.toLowerCase() ? "Demo profile (fixed)" : uploading ? "Uploading..." : "Click to change"}
+            </p>
           </div>
         </div>
 

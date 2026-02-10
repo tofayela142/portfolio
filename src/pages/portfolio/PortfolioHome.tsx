@@ -68,14 +68,11 @@ const PortfolioHomeContent = () => {
     }
   }, [profile.username]);
 
-  // Increment site visit on demo home (throttled per session)
+  // Increment site visit on demo home (throttled per browser per 12 hours via localStorage)
   useEffect(() => {
     const isDemo = (profile.username || "").toLowerCase() === DEMO_USERNAME.toLowerCase();
     if (!isDemo || typeof window === "undefined") return;
-    const key = "demo_site_visit_recorded";
-    if (sessionStorage.getItem(key)) return;
     incrementSiteVisit().catch((err) => console.error("Failed to increment site visit", err));
-    sessionStorage.setItem(key, "1");
   }, [profile.username]);
 
   const handleFollow = async () => {
@@ -422,6 +419,31 @@ const PortfolioHomeContent = () => {
               <Link to={`/u/${profile.username || ""}/blog`} className="inline-flex items-center gap-2 text-primary hover:underline text-sm font-medium">
                 Read more <ArrowRight size={14} />
               </Link>
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* Demo Home Page Counters - Bottom Section */}
+      {(profile.username || "").toLowerCase() === DEMO_USERNAME.toLowerCase() && (
+        <section className="py-12 bg-card/30 border-t border-border/50">
+          <div className="container-narrow">
+            <div className="text-center space-y-4">
+              <h2 className="text-2xl font-heading font-bold text-foreground">Platform Statistics</h2>
+              <div className="flex flex-wrap items-center justify-center gap-8 text-sm">
+                {siteVisits !== null && (
+                  <div className="glass rounded-xl px-6 py-4 border border-border/50">
+                    <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Total Site Visits</p>
+                    <p className="text-2xl font-heading font-bold text-primary">{siteVisits.toLocaleString()}</p>
+                  </div>
+                )}
+                {portfolioCount !== null && (
+                  <div className="glass rounded-xl px-6 py-4 border border-border/50">
+                    <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Portfolios Created</p>
+                    <p className="text-2xl font-heading font-bold text-primary">{portfolioCount.toLocaleString()}</p>
+                  </div>
+                )}
+              </div>
             </div>
           </div>
         </section>

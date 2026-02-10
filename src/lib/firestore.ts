@@ -48,6 +48,17 @@ export const DEMO_SOCIAL_LINKS = {
   github: "https://github.com/tofayela142",
 };
 
+/** Check if current user is the developer admin */
+export function isDeveloperAdmin(userEmail: string | null | undefined): boolean {
+  return userEmail === DEMO_EMAIL;
+}
+
+/** Get developer admin UID (for demo messages/comments). Returns null if not found. */
+export async function getDeveloperAdminUid(): Promise<string | null> {
+  const demoProfile = await getProfileByUsername(DEMO_USERNAME);
+  return demoProfile?.id || null;
+}
+
 export async function getProfileByUserId(userId: string): Promise<(ProfileData & { id: string }) | null> {
   const ref = doc(db, PROFILES, userId);
   const snap = await getDoc(ref);
@@ -99,9 +110,18 @@ export async function isUsernameAvailable(username: string, exceptUserId?: strin
   return false;
 }
 
-export async function setProfile(userId: string, data: Partial<ProfileData>): Promise<void> {
+export async function setProfile(userId: string, data: Partial<ProfileData>, userEmail?: string | null): Promise<void> {
   const ref = doc(db, PROFILES, userId);
   const existing = await getDoc(ref);
+  const existingData = existing.exists() ? existing.data() : null;
+  
+  // Check if trying to edit demo profile - only developer admin can edit
+  const isDemoProfile = existingData?.username?.toLowerCase() === DEMO_USERNAME.toLowerCase() || 
+                        data.username?.toLowerCase() === DEMO_USERNAME.toLowerCase();
+  if (isDemoProfile && !isDeveloperAdmin(userEmail)) {
+    throw new Error("Only the developer admin can edit the demo profile.");
+  }
+  
   const payload: Record<string, unknown> = {
     ...data,
     updated_at: new Date().toISOString(),
@@ -442,8 +462,22 @@ export async function getGlobalStats(): Promise<{ portfolioCount: number; siteVi
   return { portfolioCount, siteVisits };
 }
 
-/** Increment total site visits (call on demo root page load, throttled per session) */
+/** Increment total site visits (call on demo root page load, throttled per browser per 12 hours) */
 export async function incrementSiteVisit(): Promise<void> {
+  if (typeof window === "undefined") return;
+  const key = "demo_site_visit_timestamp";
+  const lastVisit = localStorage.getItem(key);
+  const now = Date.now();
+  const twelveHours = 12 * 60 * 60 * 1000;
+  
+  if (lastVisit) {
+    const timeSinceLastVisit = now - parseInt(lastVisit, 10);
+    if (timeSinceLastVisit < twelveHours) {
+      return; // Skip increment if less than 12 hours
+    }
+  }
+  
   const ref = doc(db, STATS, "global");
   await setDoc(ref, { siteVisits: increment(1) }, { merge: true });
+  localStorage.setItem(key, now.toString());
 }
