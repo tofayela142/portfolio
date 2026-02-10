@@ -2,7 +2,7 @@ import { useState, useRef, useEffect } from "react";
 import AdminLayout from "@/components/admin/AdminLayout";
 import { useAuth } from "@/contexts/AuthContext";
 import { setProfile } from "@/lib/firestore";
-import { uploadAvatar } from "@/lib/storage";
+import { uploadToCloudinary } from "@/lib/cloudinary";
 import { useToast } from "@/hooks/use-toast";
 import { Camera, Save, User } from "lucide-react";
 
@@ -62,14 +62,14 @@ const ProfileEditor = () => {
       toast({ title: "Invalid file", description: "Please upload an image.", variant: "destructive" });
       return;
     }
-    if (file.size > 5 * 1024 * 1024) {
-      toast({ title: "Too large", description: "Max 5MB.", variant: "destructive" });
+    if (file.size > 2 * 1024 * 1024) {
+      toast({ title: "Too large", description: "Max 2MB.", variant: "destructive" });
       return;
     }
 
     setUploading(true);
     try {
-      const publicUrl = await uploadAvatar(user.uid, file);
+      const publicUrl = await uploadToCloudinary(file);
       await setProfile(user.uid, { avatar_url: publicUrl });
       toast({ title: "Avatar updated!" });
       await refreshProfile();

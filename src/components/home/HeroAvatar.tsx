@@ -3,7 +3,7 @@ import { motion } from "framer-motion";
 import { User, Camera } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { getFirstProfile, setProfile } from "@/lib/firestore";
-import { uploadAvatar } from "@/lib/storage";
+import { uploadToCloudinary } from "@/lib/cloudinary";
 import { useToast } from "@/hooks/use-toast";
 
 const HeroAvatar = () => {
@@ -28,14 +28,14 @@ const HeroAvatar = () => {
       toast({ title: "Invalid file", description: "Please upload an image file.", variant: "destructive" });
       return;
     }
-    if (file.size > 5 * 1024 * 1024) {
-      toast({ title: "File too large", description: "Maximum file size is 5MB.", variant: "destructive" });
+    if (file.size > 2 * 1024 * 1024) {
+      toast({ title: "File too large", description: "Maximum file size is 2MB.", variant: "destructive" });
       return;
     }
 
     setUploading(true);
     try {
-      const publicUrl = await uploadAvatar(user.uid, file);
+      const publicUrl = await uploadToCloudinary(file);
       await setProfile(user.uid, { avatar_url: publicUrl });
       setAvatarUrl(publicUrl);
       toast({ title: "Photo updated!", description: "Your profile photo has been uploaded." });
