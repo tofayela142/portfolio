@@ -2,12 +2,19 @@ import { useEffect, useState } from "react";
 import AdminLayout from "@/components/admin/AdminLayout";
 import { useAuth } from "@/contexts/AuthContext";
 import { getDashboardCounts } from "@/lib/firestore";
-import { FolderOpen, PenSquare, Mail, MessageSquare, Globe, ExternalLink } from "lucide-react";
+import { FolderOpen, PenSquare, Mail, MessageSquare, Globe, ExternalLink, Eye, Users } from "lucide-react";
 import { Link } from "react-router-dom";
 
 const Dashboard = () => {
   const { user, profile } = useAuth();
-  const [stats, setStats] = useState({ projects: 0, posts: 0, messages: 0, comments: 0 });
+  const [stats, setStats] = useState({
+    projects: 0,
+    posts: 0,
+    messages: 0,
+    comments: 0,
+    postViews: 0,
+    followers: 0,
+  });
 
   useEffect(() => {
     if (!user) return;
@@ -19,6 +26,8 @@ const Dashboard = () => {
     { label: "Blog Posts", value: stats.posts, icon: PenSquare, to: "/admin/blog" },
     { label: "Messages", value: stats.messages, icon: Mail, to: "/admin/inbox" },
     { label: "Comments", value: stats.comments, icon: MessageSquare, to: "/admin/comments" },
+    { label: "Blog Views", value: stats.postViews, icon: Eye, to: "/admin/blog" },
+    { label: "Followers", value: stats.followers, icon: Users, to: "/admin/profile" },
   ];
 
   const siteOrigin = typeof window !== "undefined" ? window.location.origin : "";
@@ -31,18 +40,23 @@ const Dashboard = () => {
           Welcome back, {profile?.full_name || "Admin"}!
         </h2>
         <p className="text-sm text-muted-foreground mt-1">
-          {profile?.username && (
+          {profile?.username ? (
             <>
               Your portfolio:{" "}
               <a href={`/u/${profile.username}`} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">
                 /u/{profile.username}
               </a>
             </>
+          ) : (
+            <>
+              Set a username in{" "}
+              <Link to="/admin/profile" className="text-primary hover:underline">Profile</Link> to get your portfolio URL.
+            </>
           )}
         </p>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
         {statCards.map((card) => {
           const Icon = card.icon;
           return (

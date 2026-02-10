@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import { motion } from "framer-motion";
-import { ArrowLeft, Calendar, Clock, Send } from "lucide-react";
-import { getPostBySlug, getComments, addComment } from "@/lib/firestore";
+import { ArrowLeft, Calendar, Clock, Send, Eye } from "lucide-react";
+import { getPostBySlug, getComments, addComment, incrementPostView } from "@/lib/firestore";
 import { useToast } from "@/hooks/use-toast";
 import PortfolioLayout, { usePortfolioProfile } from "@/components/portfolio/PortfolioLayout";
 
@@ -26,6 +26,18 @@ const PortfolioBlogPostContent = () => {
       if (data) getComments(uid, data.id).then(setComments);
     });
   }, [profile.id, slug]);
+
+  // Increment view count with simple per-session throttling
+  useEffect(() => {
+    if (!post) return;
+    if (typeof window === "undefined") return;
+    const key = `viewed_post_${profile.id}_${post.id}`;
+    if (sessionStorage.getItem(key)) return;
+    incrementPostView(profile.id, post.id).catch((err) => {
+      console.error("Failed to increment post view", err);
+    });
+    sessionStorage.setItem(key, "1");
+  }, [post, profile.id]);
 
   const handleComment = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -76,11 +88,35 @@ const PortfolioBlogPostContent = () => {
             ))}
           </div>
 
+          {post.image_url && (
+            <div className="mb-6">
+              <img
+                src={post.image_url}
+                alt={post.title}
+                className="w-full rounded-xl border border-border/50 object-cover max-h-80"
+              />
+            </div>
+          )}
+
           <h1 className="text-3xl md:text-4xl font-heading font-bold text-foreground mb-4">{post.title}</h1>
 
           <div className="flex items-center gap-4 text-sm text-muted-foreground mb-10">
-            <span className="flex items-center gap-1.5"><Calendar size={14} />{new Date(post.created_at).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}</span>
-            <span className="flex items-center gap-1.5"><Clock size={14} />{post.reading_time}</span>
+            <span className="flex items-center gap-1.5">
+              <Calendar size={14} />
+              {new Date(post.created_at).toLocaleDateString("en-US", {
+                month: "long",
+                day: "numeric",
+                year: "numeric",
+              })}
+            </span>
+            <span className="flex items-center gap-1.5">
+              <Clock size={14} />
+              {post.reading_time}
+            </span>
+            <span className="flex items-center gap-1.5">
+              <Eye size={14} />
+              {(post.views as number | undefined) ?? 0} views
+            </span>
           </div>
 
           <div className="prose prose-invert prose-cyan max-w-none">

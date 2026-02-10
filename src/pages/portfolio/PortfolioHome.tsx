@@ -1,8 +1,8 @@
 import { useEffect, useState, useMemo } from "react";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
-import { FolderOpen, BookOpen, MessageSquare, User, GraduationCap, Briefcase, Code2, ExternalLink, Github, ArrowRight, Calendar, Clock, Smartphone, Cpu, Wrench, Brain, Layers } from "lucide-react";
-import { getFeaturedProjects, getProjects, getPosts, getResumeSection } from "@/lib/firestore";
+import { FolderOpen, BookOpen, MessageSquare, User, GraduationCap, Briefcase, Code2, ExternalLink, Github, ArrowRight, Calendar, Clock, Smartphone, Cpu, Wrench, Brain, Layers, UserPlus, Linkedin, Facebook } from "lucide-react";
+import { getFeaturedProjects, getProjects, getPosts, getResumeSection, incrementPortfolioFollow, getGlobalStats, incrementSiteVisit, isDemoUsername, DEMO_SOCIAL_LINKS } from "@/lib/firestore";
 import PortfolioLayout, { usePortfolioProfile } from "@/components/portfolio/PortfolioLayout";
 
 const iconMap: Record<string, any> = {
@@ -34,6 +34,9 @@ const PortfolioHomeContent = () => {
   const [education, setEducation] = useState<any[]>([]);
   const [experience, setExperience] = useState<any[]>([]);
   const [skillGroups, setSkillGroups] = useState<any[]>([]);
+  const [following, setFollowing] = useState(false);
+  const [portfoliosCreated, setPortfoliosCreated] = useState<number | null>(null);
+  const [visits, setVisits] = useState<number | null>(null);
 
   useEffect(() => {
     const uid = profile.id;
@@ -44,6 +47,47 @@ const PortfolioHomeContent = () => {
     getResumeSection(uid, "experience").then(setExperience);
     getResumeSection(uid, "skill_groups").then(setSkillGroups);
   }, [profile.id]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const key = `followed_portfolio_${profile.id}`;
+    setFollowing(!!localStorage.getItem(key));
+  }, [profile.id]);
+
+  useEffect(() => {
+    const isDemo = isDemoUsername(profile.username);
+    if (isDemo) {
+      getGlobalStats()
+        .then((stats) => {
+          setPortfoliosCreated(stats.portfoliosCreated);
+          setVisits(stats.visits);
+        })
+        .catch((err) => {
+          console.error("Failed to load global stats", err);
+        });
+    }
+  }, [profile.username]);
+
+  // Increment site visit on demo home (throttled per browser per 12 hours via localStorage)
+  useEffect(() => {
+    const isDemo = isDemoUsername(profile.username);
+    if (!isDemo || typeof window === "undefined") return;
+    incrementSiteVisit().catch((err) => console.error("Failed to increment site visit", err));
+  }, [profile.username]);
+
+  const handleFollow = async () => {
+    if (following) return;
+    try {
+      await incrementPortfolioFollow(profile.id);
+      setFollowing(true);
+      if (typeof window !== "undefined") {
+        const key = `followed_portfolio_${profile.id}`;
+        localStorage.setItem(key, "1");
+      }
+    } catch (err) {
+      console.error("Failed to increment portfolio follow count", err);
+    }
+  };
 
   const totalTech = new Set(skillGroups.flatMap(g => g.skills || [])).size;
   const categories = new Set(allProjects.map(() => "").filter(Boolean));
@@ -59,7 +103,9 @@ const PortfolioHomeContent = () => {
                 <div className="absolute -inset-3 rounded-full bg-gradient-to-tr from-primary via-accent to-primary opacity-30 blur-xl animate-pulse" />
                 <div className="absolute -inset-1.5 rounded-full bg-gradient-to-tr from-primary via-accent to-primary" style={{ animation: "spin 8s linear infinite" }} />
                 <div className="relative w-48 h-48 md:w-56 md:h-56 rounded-full bg-card border-2 border-primary/30 overflow-hidden flex items-center justify-center">
-                  {profile.avatar_url ? (
+                  {isDemoUsername(profile.username) ? (
+                    <img src="/Pro.png" alt={profile.full_name || ""} className="w-full h-full object-cover" role="presentation" />
+                  ) : profile.avatar_url ? (
                     <img src={profile.avatar_url} alt={profile.full_name || ""} className="w-full h-full object-cover" />
                   ) : (
                     <User size={64} className="text-primary/40" />
@@ -81,7 +127,7 @@ const PortfolioHomeContent = () => {
                 </span>
               </h1>
               {profile.bio && <p className="text-lg text-muted-foreground mb-8 max-w-2xl">{profile.bio}</p>}
-              <div className="flex flex-wrap gap-3">
+              <div className="flex flex-wrap gap-3 mb-4">
                 <Link to={`/u/${profile.username || ""}/projects`} className="inline-flex items-center gap-2 px-6 py-3 rounded-lg bg-primary text-primary-foreground font-medium hover:bg-primary/90 transition-colors">
                   <FolderOpen size={18} /> Projects
                 </Link>
@@ -95,6 +141,53 @@ const PortfolioHomeContent = () => {
                   <MessageSquare size={18} /> Message Me
                 </Link>
               </div>
+              <div className="flex flex-wrap items-center gap-4 text-sm text-muted-foreground">
+                <div className="flex items-center gap-2">
+                  <span>
+                    Followers: <span className="font-semibold text-foreground">{(profile as any).followers ?? 0}</span>
+                  </span>
+                  <button
+                    onClick={handleFollow}
+                    disabled={following}
+                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-primary/40 text-primary text-xs font-medium hover:bg-primary/10 disabled:opacity-60"
+                  >
+                    <UserPlus size={14} />
+                    {following ? "Following" : "Follow"}
+                  </button>
+                </div>
+                {portfoliosCreated !== null && isDemoUsername(profile.username) && (
+                  <span className="text-xs text-muted-foreground/80">
+                    {portfoliosCreated} creators have built portfolios with this app.
+                  </span>
+                )}
+                {(() => {
+                  const isDemo = isDemoUsername(profile.username);
+                  const gh = profile.github_url || (isDemo ? DEMO_SOCIAL_LINKS.github : null);
+                  const li = profile.linkedin_url || (isDemo ? DEMO_SOCIAL_LINKS.linkedin : null);
+                  const fb = (profile as { facebook_url?: string })?.facebook_url || (isDemo ? DEMO_SOCIAL_LINKS.facebook : null);
+                  const socials = [gh, li, fb].filter(Boolean) as string[];
+                  if (socials.length === 0) return null;
+                  return (
+                    <div className="flex items-center gap-2">
+                      {gh && (
+                        <a href={gh} target="_blank" rel="noopener noreferrer" className="p-2 rounded-lg text-muted-foreground hover:text-primary hover:bg-primary/10 transition-all" title="GitHub">
+                          <Github size={18} />
+                        </a>
+                      )}
+                      {li && (
+                        <a href={li} target="_blank" rel="noopener noreferrer" className="p-2 rounded-lg text-muted-foreground hover:text-primary hover:bg-primary/10 transition-all" title="LinkedIn">
+                          <Linkedin size={18} />
+                        </a>
+                      )}
+                      {fb && (
+                        <a href={fb} target="_blank" rel="noopener noreferrer" className="p-2 rounded-lg text-muted-foreground hover:text-primary hover:bg-primary/10 transition-all" title="Facebook">
+                          <Facebook size={18} />
+                        </a>
+                      )}
+                    </div>
+                  );
+                })()}
+              </div>
             </motion.div>
           </div>
         </div>
@@ -103,12 +196,14 @@ const PortfolioHomeContent = () => {
       {/* Stats Cards */}
       <section className="section-padding">
         <div className="container-narrow">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+          <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4">
             {[
               { value: `${allProjects.length}+`, label: "Projects" },
               { value: `${totalTech}+`, label: "Technologies" },
               { value: `${skillGroups.length}+`, label: "Skill Areas" },
               { value: education.length > 0 && education[0].end_date ? new Date(education[0].end_date).getFullYear().toString() : "—", label: "Graduating" },
+              ...(isDemoUsername(profile.username) && visits !== null ? [{ value: visits.toLocaleString(), label: "Total Site Visits" }] : []),
+              ...(isDemoUsername(profile.username) && portfoliosCreated !== null ? [{ value: portfoliosCreated.toLocaleString(), label: "Portfolios Created" }] : []),
             ].map((stat, i) => (
               <motion.div key={i} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.1 }}
                 className="glass rounded-xl p-6 text-center border border-border/50 hover:border-primary/30 transition-all"
@@ -293,17 +388,28 @@ const PortfolioHomeContent = () => {
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               {posts.map((post, i) => (
                 <motion.div key={post.id} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }}>
-                  <Link to={`/u/${profile.username || ""}/blog/${post.slug}`} className="glass rounded-xl p-6 border border-border/50 hover:border-primary/30 transition-all block h-full">
-                    <div className="flex flex-wrap gap-1.5 mb-4">
-                      {(post.tags || []).map((tag: string) => (
-                        <span key={tag} className="px-2 py-0.5 text-xs rounded-full bg-primary/10 text-primary border border-primary/20">{tag}</span>
-                      ))}
-                    </div>
-                    <h3 className="font-heading font-semibold text-foreground mb-2 text-lg">{post.title}</h3>
-                    <p className="text-sm text-muted-foreground line-clamp-2 mb-4">{post.excerpt}</p>
-                    <div className="flex items-center gap-4 text-xs text-muted-foreground/60">
-                      <span className="inline-flex items-center gap-1"><Calendar size={12} /> {new Date(post.created_at).toLocaleDateString("en", { month: "short", day: "numeric", year: "numeric" })}</span>
-                      <span className="inline-flex items-center gap-1"><Clock size={12} /> {post.reading_time || "5 min read"}</span>
+                  <Link to={`/u/${profile.username || ""}/blog/${post.slug}`} className="glass rounded-xl overflow-hidden border border-border/50 hover:border-primary/30 transition-all block h-full">
+                    {post.image_url && (
+                      <div className="w-full h-32 overflow-hidden">
+                        <img
+                          src={post.image_url}
+                          alt={post.title}
+                          className="w-full h-full object-cover"
+                        />
+                      </div>
+                    )}
+                    <div className="p-6">
+                      <div className="flex flex-wrap gap-1.5 mb-4">
+                        {(post.tags || []).map((tag: string) => (
+                          <span key={tag} className="px-2 py-0.5 text-xs rounded-full bg-primary/10 text-primary border border-primary/20">{tag}</span>
+                        ))}
+                      </div>
+                      <h3 className="font-heading font-semibold text-foreground mb-2 text-lg">{post.title}</h3>
+                      <p className="text-sm text-muted-foreground line-clamp-2 mb-4">{post.excerpt}</p>
+                      <div className="flex items-center gap-4 text-xs text-muted-foreground/60">
+                        <span className="inline-flex items-center gap-1"><Calendar size={12} /> {new Date(post.created_at).toLocaleDateString("en", { month: "short", day: "numeric", year: "numeric" })}</span>
+                        <span className="inline-flex items-center gap-1"><Clock size={12} /> {post.reading_time || "5 min read"}</span>
+                      </div>
                     </div>
                   </Link>
                 </motion.div>
@@ -313,6 +419,31 @@ const PortfolioHomeContent = () => {
               <Link to={`/u/${profile.username || ""}/blog`} className="inline-flex items-center gap-2 text-primary hover:underline text-sm font-medium">
                 Read more <ArrowRight size={14} />
               </Link>
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* Demo counters when viewing Developer portfolio at /u/Developer */}
+      {isDemoUsername(profile.username) && (
+        <section className="py-12 bg-card/30 border-t border-border/50">
+          <div className="container-narrow">
+            <div className="text-center space-y-4">
+              <h2 className="text-2xl font-heading font-bold text-foreground">Platform Statistics</h2>
+              <div className="flex flex-wrap items-center justify-center gap-8 text-sm">
+                {visits !== null && (
+                  <div className="glass rounded-xl px-6 py-4 border border-border/50">
+                    <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Total Site Visits</p>
+                    <p className="text-2xl font-heading font-bold text-primary">{visits.toLocaleString()}</p>
+                  </div>
+                )}
+                {portfoliosCreated !== null && (
+                  <div className="glass rounded-xl px-6 py-4 border border-border/50">
+                    <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Total Portfolios Created</p>
+                    <p className="text-2xl font-heading font-bold text-primary">{portfoliosCreated.toLocaleString()}</p>
+                  </div>
+                )}
+              </div>
             </div>
           </div>
         </section>

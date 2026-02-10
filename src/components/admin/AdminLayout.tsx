@@ -37,7 +37,7 @@ const AdminLayout = ({ children, title }: AdminLayoutProps) => {
       {/* Sidebar */}
       <aside className="w-64 border-r border-border/50 bg-card/30 flex flex-col fixed h-full">
         <div className="p-4 border-b border-border/50">
-          <Link to="/" className="flex items-center gap-2 text-sm text-muted-foreground hover:text-primary transition-colors mb-3">
+          <Link to={profile?.username ? `/u/${profile.username}` : "/"} className="flex items-center gap-2 text-sm text-muted-foreground hover:text-primary transition-colors mb-3">
             <ChevronLeft size={14} />
             Back to site
           </Link>

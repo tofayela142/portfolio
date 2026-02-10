@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
-import { Mail, Lock, User, LogIn, UserPlus } from "lucide-react";
+import { Mail, Lock, User, LogIn, UserPlus, AtSign } from "lucide-react";
 import {
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
@@ -9,7 +9,7 @@ import {
   onAuthStateChanged,
 } from "firebase/auth";
 import { auth } from "@/lib/firebase";
-import { setProfile } from "@/lib/firestore";
+import { setProfile, isUsernameAvailable } from "@/lib/firestore";
 import { useToast } from "@/hooks/use-toast";
 import Layout from "@/components/layout/Layout";
 import { z } from "zod";
@@ -19,8 +19,16 @@ const loginSchema = z.object({
   password: z.string().min(6, "Password must be at least 6 characters"),
 });
 
+const usernameSchema = z
+  .string()
+  .trim()
+  .min(2, "Username must be at least 2 characters")
+  .max(30, "Username must be 30 characters or less")
+  .regex(/^[a-zA-Z0-9_-]+$/, "Only letters, numbers, hyphens and underscores allowed");
+
 const signupSchema = loginSchema.extend({
   name: z.string().trim().min(1, "Name is required").max(100, "Name too long"),
+  username: usernameSchema,
 });
 
 const Auth = () => {
@@ -28,6 +36,7 @@ const Auth = () => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
+  const [username, setUsername] = useState("");
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const navigate = useNavigate();
@@ -50,7 +59,12 @@ const Auth = () => {
         const validated = loginSchema.parse({ email, password });
         await signInWithEmailAndPassword(auth, validated.email, validated.password);
       } else {
-        const validated = signupSchema.parse({ email, password, name });
+        const validated = signupSchema.parse({ email, password, name, username });
+        const available = await isUsernameAvailable(validated.username);
+        if (!available) {
+          setErrors({ username: "This username is already taken." });
+          return;
+        }
         const { user: newUser } = await createUserWithEmailAndPassword(
           auth,
           validated.email,
@@ -60,7 +74,8 @@ const Auth = () => {
         await setProfile(newUser.uid, {
           user_id: newUser.uid,
           full_name: validated.name,
-          username: null,
+          username: validated.username,
+          username_lower: validated.username.toLowerCase(),
           headline: null,
           bio: null,
           avatar_url: null,
@@ -88,6 +103,8 @@ const Auth = () => {
           toast({ title: "Login failed", description: "Invalid email or password.", variant: "destructive" });
         else if (msg.includes("auth/email-already-in-use"))
           toast({ title: "Sign up failed", description: "This email is already registered. Try logging in.", variant: "destructive" });
+        else if (msg.includes("auth/weak-password"))
+          toast({ title: "Sign up failed", description: "Password is too weak. Use at least 6 characters.", variant: "destructive" });
         else
           toast({ title: isLogin ? "Login failed" : "Sign up failed", description: msg, variant: "destructive" });
       }
@@ -119,22 +136,48 @@ const Auth = () => {
 
             <form onSubmit={handleSubmit} className="space-y-4">
               {!isLogin && (
-                <div>
-                  <label className="block text-sm font-medium text-foreground mb-1.5">
-                    Full Name
-                  </label>
-                  <div className="relative">
-                    <User size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-                    <input
-                      type="text"
-                      value={name}
-                      onChange={(e) => setName(e.target.value)}
-                      className="w-full pl-10 pr-4 py-2.5 rounded-lg bg-secondary text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary"
-                      placeholder="Sheikh Torikul Islam"
-                    />
+                <>
+                  <div>
+                    <label className="block text-sm font-medium text-foreground mb-1.5">
+                      Full Name
+                    </label>
+                    <div className="relative">
+                      <User size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+                      <input
+                        type="text"
+                        value={name}
+                        onChange={(e) => setName(e.target.value)}
+                        className="w-full pl-10 pr-4 py-2.5 rounded-lg bg-secondary text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                        placeholder="Sheikh Torikul Islam"
+                      />
+                    </div>
+                    {errors.name && <p className="text-xs text-destructive mt-1">{errors.name}</p>}
                   </div>
-                  {errors.name && <p className="text-xs text-destructive mt-1">{errors.name}</p>}
-                </div>
+                  <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-3 mb-4">
+                    <p className="text-sm text-foreground font-medium">Username cannot be changed after signup. Choose carefully.</p>
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-foreground mb-1.5">
+                      Username <span className="text-muted-foreground">(for /u/username)</span>
+                    </label>
+                    <div className="relative">
+                      <AtSign size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+                      <input
+                        type="text"
+                        value={username}
+                        onChange={(e) => {
+                          setUsername(e.target.value.replace(/\s/g, ""));
+                          if (errors.username) setErrors((prev) => ({ ...prev, username: "" }));
+                        }}
+                        className="w-full pl-10 pr-4 py-2.5 rounded-lg bg-secondary text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                        placeholder="Torikul"
+                        autoComplete="username"
+                      />
+                    </div>
+                    {errors.username && <p className="text-xs text-destructive mt-1">{errors.username}</p>}
+                    <p className="text-xs text-muted-foreground mt-1">Letters, numbers, hyphens and underscores only. Must be unique. <strong>Cannot be changed after signup.</strong></p>
+                  </div>
+                </>
               )}
 
               <div>

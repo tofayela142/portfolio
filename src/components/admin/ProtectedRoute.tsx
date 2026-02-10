@@ -1,10 +1,12 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { sendEmailVerification } from "firebase/auth";
 import { useAuth } from "@/contexts/AuthContext";
 
 const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
   const { user, loading } = useAuth();
   const navigate = useNavigate();
+  const [sendingVerification, setSendingVerification] = useState(false);
 
   useEffect(() => {
     if (!loading && !user) {
@@ -24,6 +26,47 @@ const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
   }
 
   if (!user) return null;
+
+  if (!user.emailVerified) {
+    const handleResend = async () => {
+      if (!user) return;
+      setSendingVerification(true);
+      try {
+        await sendEmailVerification(user);
+        // We intentionally use a simple alert here to avoid pulling in extra UI.
+        // The main auth page also informs users to check their email.
+        alert("Verification email sent. Please check your inbox.");
+      } catch (err: any) {
+        console.error("Failed to resend verification email", err);
+        alert(err?.message || "Failed to resend verification email.");
+      } finally {
+        setSendingVerification(false);
+      }
+    };
+
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-background px-4">
+        <div className="max-w-md w-full glass rounded-2xl p-8 text-center">
+          <h1 className="text-2xl font-heading font-bold text-foreground mb-3">Verify your email</h1>
+          <p className="text-sm text-muted-foreground mb-4">
+            We&apos;ve sent a verification link to <span className="font-medium text-foreground">{user.email}</span>.
+            <br />
+            You need to verify your email before accessing the admin dashboard.
+          </p>
+          <p className="text-xs text-muted-foreground mb-6">
+            After you verify, refresh this page or sign in again to continue.
+          </p>
+          <button
+            onClick={handleResend}
+            disabled={sendingVerification}
+            className="inline-flex items-center justify-center px-6 py-2.5 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 transition-colors disabled:opacity-50"
+          >
+            {sendingVerification ? "Sending..." : "Resend verification email"}
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   return <>{children}</>;
 };

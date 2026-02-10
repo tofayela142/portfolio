@@ -12,17 +12,20 @@ import {
   orderBy,
   limit,
   writeBatch,
+  increment,
   type DocumentData,
 } from "firebase/firestore";
 import { db } from "./firebase";
 
 const PROFILES = "profiles";
 const MESSAGES = "messages";
+const STATS = "stats";
 
-// Profile: stored by userId. Query by username for public view.
+// Profile: stored by userId. Query by username_lower for case-insensitive lookup.
 export interface ProfileData {
   user_id: string;
   username: string | null;
+  username_lower?: string | null; // for case-insensitive uniqueness
   full_name: string | null;
   headline: string | null;
   bio: string | null;
@@ -30,9 +33,47 @@ export interface ProfileData {
   location: string | null;
   github_url: string | null;
   linkedin_url: string | null;
+  facebook_url?: string | null;
   email_public: string | null;
   created_at?: string;
   updated_at?: string;
+  portfolio_published?: boolean;
+  portfolioCreated?: boolean; // set true on first save from dashboard; used to increment portfoliosCreated
+}
+
+// Demo portfolio owner at "/" (home page). Try "Developer" first; fallback "Devloper" for existing data.
+export const DEMO_USERNAME = "Developer";
+export const DEMO_USERNAME_FALLBACK = "Devloper";
+export const DEMO_EMAIL = "tofayela142@gmail.com";
+export const DEMO_PASSWORD = "1411468703";
+export const DEMO_SOCIAL_LINKS = {
+  facebook: "https://www.facebook.com/skta2002",
+  linkedin: "https://www.linkedin.com/in/sheikh-torikul-islam-86087523b/",
+  github: "https://github.com/tofayela142",
+};
+
+/** Check if current user is the developer admin */
+export function isDeveloperAdmin(userEmail: string | null | undefined): boolean {
+  return userEmail === DEMO_EMAIL;
+}
+
+/** True if username is the demo owner (Developer or legacy Devloper) */
+export function isDemoUsername(username: string | null | undefined): boolean {
+  const u = (username || "").trim().toLowerCase();
+  return u === DEMO_USERNAME.toLowerCase() || u === DEMO_USERNAME_FALLBACK.toLowerCase();
+}
+
+/** Get demo profile (home page owner). Tries DEMO_USERNAME then DEMO_USERNAME_FALLBACK so existing "Devloper" data works. */
+export async function getDemoProfile(): Promise<(ProfileData & { id: string }) | null> {
+  const p = await getProfileByUsername(DEMO_USERNAME);
+  if (p) return p;
+  return getProfileByUsername(DEMO_USERNAME_FALLBACK);
+}
+
+/** Get developer admin UID (for demo messages/comments). Returns null if not found. */
+export async function getDeveloperAdminUid(): Promise<string | null> {
+  const demoProfile = await getDemoProfile();
+  return demoProfile?.id || null;
 }
 
 export async function getProfileByUserId(userId: string): Promise<(ProfileData & { id: string }) | null> {
@@ -42,29 +83,95 @@ export async function getProfileByUserId(userId: string): Promise<(ProfileData &
   return { id: snap.id, ...snap.data() } as ProfileData & { id: string };
 }
 
+/** Case-insensitive username lookup. Falls back to exact username match for legacy profiles. */
 export async function getProfileByUsername(username: string): Promise<(ProfileData & { id: string }) | null> {
+  const trimmed = username.trim();
+  if (!trimmed) return null;
+  const lower = trimmed.toLowerCase();
+  // Try username_lower first (case-insensitive)
   const q = query(
     collection(db, PROFILES),
-    where("username", "==", username),
+    where("username_lower", "==", lower),
     limit(1)
   );
   const snap = await getDocs(q);
-  if (snap.empty) return null;
-  const d = snap.docs[0];
+  if (!snap.empty) {
+    const d = snap.docs[0];
+    return { id: d.id, ...d.data() } as ProfileData & { id: string };
+  }
+  // Fallback: exact match for legacy profiles without username_lower
+  const q2 = query(
+    collection(db, PROFILES),
+    where("username", "==", trimmed),
+    limit(1)
+  );
+  const snap2 = await getDocs(q2);
+  if (snap2.empty) return null;
+  const d = snap2.docs[0];
   return { id: d.id, ...d.data() } as ProfileData & { id: string };
 }
 
-export async function setProfile(userId: string, data: Partial<ProfileData>): Promise<void> {
+/** Check if username is available (case-insensitive). Returns true if available. Pass exceptUserId to allow keeping own username. */
+export async function isUsernameAvailable(username: string, exceptUserId?: string): Promise<boolean> {
+  const trimmed = username.trim();
+  if (!trimmed || trimmed.length < 2) return false;
+  const lower = trimmed.toLowerCase();
+  const q = query(
+    collection(db, PROFILES),
+    where("username_lower", "==", lower),
+    limit(1)
+  );
+  const snap = await getDocs(q);
+  if (snap.empty) return true;
+  if (exceptUserId && snap.docs[0].id === exceptUserId) return true;
+  return false;
+}
+
+export async function setProfile(userId: string, data: Partial<ProfileData>, userEmail?: string | null): Promise<void> {
   const ref = doc(db, PROFILES, userId);
   const existing = await getDoc(ref);
-  const payload = {
+  const existingData = existing.exists() ? existing.data() : null;
+  
+  // Check if trying to edit demo profile - only developer admin can edit
+  const isDemoProfile = isDemoUsername(existingData?.username) || isDemoUsername(data.username);
+  if (isDemoProfile && !isDeveloperAdmin(userEmail)) {
+    throw new Error("Only the developer admin can edit the demo profile.");
+  }
+  
+  const payload: Record<string, unknown> = {
     ...data,
     updated_at: new Date().toISOString(),
   };
   if (existing.exists()) {
-    await updateDoc(ref, payload);
+    // Username is immutable after creation: never overwrite it on update
+    delete payload.username;
+    delete payload.username_lower;
   } else {
-    await setDoc(ref, { user_id: userId, created_at: new Date().toISOString(), ...payload });
+    if (data.username != null) {
+      payload.username_lower = data.username.trim().toLowerCase() || null;
+    }
+  }
+  if (existing.exists()) {
+    const data_ = existing.data();
+    const hadPublished = data_?.portfolio_published === true;
+    const hadPortfolioCreated = data_?.portfolioCreated === true;
+    if (!hadPublished) {
+      payload.portfolio_published = true;
+    }
+    if (!hadPortfolioCreated) {
+      payload.portfolioCreated = true;
+    }
+    await updateDoc(ref, payload);
+    // Increment portfoliosCreated only when user first creates/publishes from dashboard (not on signup)
+    if (!hadPortfolioCreated) {
+      const statsRef = doc(db, STATS, "global");
+      await setDoc(statsRef, { portfoliosCreated: increment(1) }, { merge: true });
+    }
+  } else {
+    if (payload.username_lower == null && payload.username != null) {
+      payload.username_lower = String(payload.username).trim().toLowerCase() || null;
+    }
+    await setDoc(ref, { user_id: userId, created_at: new Date().toISOString(), portfolio_published: false, portfolioCreated: false, ...payload });
   }
 }
 
@@ -285,13 +392,16 @@ export async function setTheme(userId: string, data: DocumentData): Promise<void
 
 // Messages
 export async function getMessages(userId: string): Promise<any[]> {
-  const q = query(
-    collection(db, MESSAGES),
-    where("user_id", "==", userId),
-    orderBy("created_at", "desc")
-  );
+  // Use a minimal query so we don't depend on created_at existing on all legacy docs.
+  // We'll sort client-side by created_at when present.
+  const q = query(collection(db, MESSAGES), where("user_id", "==", userId));
   const snap = await getDocs(q);
-  return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+  const items = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+  return items.sort((a, b) => {
+    const aTime = a.created_at ? new Date(a.created_at).getTime() : 0;
+    const bTime = b.created_at ? new Date(b.created_at).getTime() : 0;
+    return bTime - aTime;
+  });
 }
 
 export async function getUnreadMessagesCount(userId: string): Promise<number> {
@@ -322,17 +432,76 @@ export async function deleteMessage(messageId: string): Promise<void> {
 }
 
 // Dashboard counts
-export async function getDashboardCounts(userId: string): Promise<{ projects: number; posts: number; messages: number; comments: number }> {
-  const [projectsSnap, postsSnap, messagesSnap, allComments] = await Promise.all([
+export async function getDashboardCounts(userId: string): Promise<{
+  projects: number;
+  posts: number;
+  messages: number;
+  comments: number;
+  postViews: number;
+  followers: number;
+}> {
+  const [projectsSnap, postsSnap, messagesSnap, allComments, profileSnap] = await Promise.all([
     getDocs(collection(db, PROFILES, userId, "projects")),
     getDocs(collection(db, PROFILES, userId, "posts")),
     getDocs(query(collection(db, MESSAGES), where("user_id", "==", userId))),
     getAllCommentsForUser(userId),
+    getDoc(doc(db, PROFILES, userId)),
   ]);
+
+  const postViews = postsSnap.docs.reduce((sum, d) => {
+    const data = d.data();
+    return sum + (typeof data.views === "number" ? data.views : 0);
+  }, 0);
+
+  const followers = (() => {
+    const data = profileSnap.data();
+    return data && typeof data.followers === "number" ? data.followers : 0;
+  })();
+
   return {
     projects: projectsSnap.size,
     posts: postsSnap.size,
     messages: messagesSnap.size,
     comments: allComments.length,
+    postViews,
+    followers,
   };
+}
+
+// Analytics
+export async function incrementPostView(userId: string, postId: string): Promise<void> {
+  const ref = doc(db, PROFILES, userId, "posts", postId);
+  await updateDoc(ref, { views: increment(1) });
+}
+
+export async function incrementPortfolioFollow(userId: string): Promise<void> {
+  const ref = doc(db, PROFILES, userId);
+  await updateDoc(ref, { followers: increment(1) });
+}
+
+export async function getGlobalStats(): Promise<{ visits: number; portfoliosCreated: number }> {
+  const ref = doc(db, STATS, "global");
+  const snap = await getDoc(ref);
+  const data = snap.data() || {};
+  const visits = typeof data.visits === "number" ? data.visits : (typeof (data as any).siteVisits === "number" ? (data as any).siteVisits : 0);
+  const portfoliosCreated = typeof data.portfoliosCreated === "number" ? data.portfoliosCreated : (typeof (data as any).portfolioCount === "number" ? (data as any).portfolioCount : 0);
+  return { visits, portfoliosCreated };
+}
+
+/** Increment total site visits (call on home page "/" load, throttle max once per browser per 12 hours via localStorage) */
+export async function incrementSiteVisit(): Promise<void> {
+  if (typeof window === "undefined") return;
+  const key = "demo_site_visit_timestamp";
+  const lastVisit = localStorage.getItem(key);
+  const now = Date.now();
+  const twelveHours = 12 * 60 * 60 * 1000;
+
+  if (lastVisit) {
+    const timeSinceLastVisit = now - parseInt(lastVisit, 10);
+    if (timeSinceLastVisit < twelveHours) return;
+  }
+
+  const ref = doc(db, STATS, "global");
+  await setDoc(ref, { visits: increment(1) }, { merge: true });
+  localStorage.setItem(key, now.toString());
 }

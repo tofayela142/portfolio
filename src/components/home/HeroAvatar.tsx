@@ -1,24 +1,41 @@
 import { useState, useEffect } from "react";
+import { useLocation } from "react-router-dom";
 import { motion } from "framer-motion";
 import { User, Camera } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
-import { getFirstProfile, setProfile } from "@/lib/firestore";
+import { getFirstProfile, setProfile, isDemoUsername } from "@/lib/firestore";
 import { uploadAvatar } from "@/lib/storage";
 import { useToast } from "@/hooks/use-toast";
 
 const HeroAvatar = () => {
   const { user, profile } = useAuth();
+  const location = useLocation();
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
   const { toast } = useToast();
 
-  useEffect(() => {
-    if (user && profile?.avatar_url) setAvatarUrl(profile.avatar_url);
-  }, [user, profile?.avatar_url]);
+  // Demo home page (route "/"): always fixed /Pro.png, no upload - view only
+  const isDemoHomePage = location.pathname === "/";
 
   useEffect(() => {
+    if (isDemoHomePage) {
+      setAvatarUrl("/Pro.png");
+      return;
+    }
+    if (user && profile?.avatar_url) {
+      const isDemoProfile = isDemoUsername(profile?.username);
+      if (isDemoProfile) {
+        setAvatarUrl("/Pro.png");
+      } else {
+        setAvatarUrl(profile.avatar_url);
+      }
+    }
+  }, [isDemoHomePage, user, profile?.avatar_url, profile?.username]);
+
+  useEffect(() => {
+    if (isDemoHomePage) return;
     if (!user) getFirstProfile().then((p) => setAvatarUrl(p?.avatar_url ?? null));
-  }, [user]);
+  }, [isDemoHomePage, user]);
 
   const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -28,8 +45,8 @@ const HeroAvatar = () => {
       toast({ title: "Invalid file", description: "Please upload an image file.", variant: "destructive" });
       return;
     }
-    if (file.size > 5 * 1024 * 1024) {
-      toast({ title: "File too large", description: "Maximum file size is 5MB.", variant: "destructive" });
+    if (file.size > 2 * 1024 * 1024) {
+      toast({ title: "File too large", description: "Maximum file size is 2MB.", variant: "destructive" });
       return;
     }
 
@@ -47,6 +64,9 @@ const HeroAvatar = () => {
   };
 
   const isAdmin = !!user;
+  const isDemoProfile = isDemoUsername(profile?.username);
+  // On demo home page "/" or when showing demo profile: view-only, no Change Photo
+  const showChangePhoto = isAdmin && !isDemoProfile && !isDemoHomePage;
 
   return (
     <motion.div
@@ -75,7 +95,7 @@ const HeroAvatar = () => {
           )}
         </div>
 
-        {isAdmin && (
+        {showChangePhoto && (
           <>
             <input
               type="file"

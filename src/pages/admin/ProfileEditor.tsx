@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect } from "react";
 import AdminLayout from "@/components/admin/AdminLayout";
 import { useAuth } from "@/contexts/AuthContext";
-import { setProfile } from "@/lib/firestore";
+import { setProfile, isDeveloperAdmin, isDemoUsername } from "@/lib/firestore";
 import { uploadAvatar } from "@/lib/storage";
 import { useToast } from "@/hooks/use-toast";
 import { Camera, Save, User } from "lucide-react";
@@ -20,11 +20,13 @@ const ProfileEditor = () => {
     location: profile?.location || "",
     github_url: profile?.github_url || "",
     linkedin_url: profile?.linkedin_url || "",
+    facebook_url: (profile as { facebook_url?: string })?.facebook_url || "",
     email_public: profile?.email_public || "",
   });
 
   useEffect(() => {
     if (profile) {
+      const p = profile as { facebook_url?: string };
       setForm({
         username: profile.username || "",
         full_name: profile.full_name || "",
@@ -33,6 +35,7 @@ const ProfileEditor = () => {
         location: profile.location || "",
         github_url: profile.github_url || "",
         linkedin_url: profile.linkedin_url || "",
+        facebook_url: p.facebook_url || "",
         email_public: profile.email_public || "",
       });
     }
@@ -40,9 +43,22 @@ const ProfileEditor = () => {
 
   const handleSave = async () => {
     if (!user) return;
+    
+    // Check if trying to edit demo profile - only developer admin can edit
+    const isDemoProfile = isDemoUsername(profile?.username);
+    if (isDemoProfile && !isDeveloperAdmin(user.email)) {
+      toast({
+        title: "Access denied",
+        description: "Only the developer admin can edit the demo profile.",
+        variant: "destructive",
+      });
+      return;
+    }
+    // Username is immutable: never send it on profile update
+    const { username: _username, ...formWithoutUsername } = form;
     setSaving(true);
     try {
-      await setProfile(user.uid, form);
+      await setProfile(user.uid, formWithoutUsername, user.email);
       toast({ title: "Profile saved!" });
       await refreshProfile();
     } catch (err: any) {
@@ -58,23 +74,40 @@ const ProfileEditor = () => {
   const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file || !user) return;
+    
+    // Check if trying to edit demo profile - only developer admin can edit
+    const isDemoProfile = isDemoUsername(profile?.username);
+    if (isDemoProfile && !isDeveloperAdmin(user.email)) {
+      toast({
+        title: "Access denied",
+        description: "Only the developer admin can edit the demo profile.",
+        variant: "destructive",
+      });
+      return;
+    }
+    
     if (!file.type.startsWith("image/")) {
       toast({ title: "Invalid file", description: "Please upload an image.", variant: "destructive" });
       return;
     }
-    if (file.size > 5 * 1024 * 1024) {
-      toast({ title: "Too large", description: "Max 5MB.", variant: "destructive" });
+    if (file.size > 2 * 1024 * 1024) {
+      toast({ title: "Too large", description: "Max 2MB.", variant: "destructive" });
       return;
     }
 
     setUploading(true);
     try {
       const publicUrl = await uploadAvatar(user.uid, file);
-      await setProfile(user.uid, { avatar_url: publicUrl });
+      await setProfile(user.uid, { avatar_url: publicUrl }, user.email);
       toast({ title: "Avatar updated!" });
       await refreshProfile();
     } catch (err: any) {
-      toast({ title: "Upload failed", description: err?.message, variant: "destructive" });
+      console.error("Avatar upload failed", err);
+      toast({
+        title: "Upload failed",
+        description: err?.message || "Something went wrong while uploading your avatar.",
+        variant: "destructive",
+      });
     }
     setUploading(false);
   };
@@ -87,24 +120,32 @@ const ProfileEditor = () => {
         <div className="flex items-center gap-6">
           <div className="relative group">
             <div className="w-24 h-24 rounded-full bg-card border-2 border-primary/30 overflow-hidden flex items-center justify-center">
-              {profile?.avatar_url ? (
+              {isDemoUsername(profile?.username) ? (
+                <img src="/Pro.png" alt="Avatar" className="w-full h-full object-cover" />
+              ) : profile?.avatar_url ? (
                 <img src={profile.avatar_url} alt="Avatar" className="w-full h-full object-cover" />
               ) : (
                 <User size={36} className="text-muted-foreground" />
               )}
             </div>
-            <input ref={fileInputRef} type="file" accept="image/*" onChange={handleAvatarUpload} className="hidden" />
-            <button
-              onClick={() => fileInputRef.current?.click()}
-              disabled={uploading}
-              className="absolute inset-0 rounded-full bg-background/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center"
-            >
-              <Camera size={20} className="text-primary" />
-            </button>
+            {!isDemoUsername(profile?.username) && (
+              <>
+                <input ref={fileInputRef} type="file" accept="image/*" onChange={handleAvatarUpload} className="hidden" />
+                <button
+                  onClick={() => fileInputRef.current?.click()}
+                  disabled={uploading}
+                  className="absolute inset-0 rounded-full bg-background/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center"
+                >
+                  <Camera size={20} className="text-primary" />
+                </button>
+              </>
+            )}
           </div>
           <div>
             <h3 className="font-heading font-semibold text-foreground">Profile Photo</h3>
-            <p className="text-xs text-muted-foreground">{uploading ? "Uploading..." : "Click to change"}</p>
+            <p className="text-xs text-muted-foreground">
+              {isDemoUsername(profile?.username) ? "Demo profile (fixed)" : uploading ? "Uploading..." : "Click to change"}
+            </p>
           </div>
         </div>
 
@@ -112,7 +153,8 @@ const ProfileEditor = () => {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-sm font-medium text-foreground mb-1.5">Username</label>
-              <input value={form.username} onChange={(e) => setForm({ ...form, username: e.target.value })} className={inputClass} placeholder="your-username" />
+              <input value={form.username} readOnly disabled className={`${inputClass} opacity-80 cursor-not-allowed`} placeholder="your-username" title="Username cannot be changed after signup" />
+              <p className="text-xs text-muted-foreground mt-1">Username cannot be changed after signup.</p>
             </div>
             <div>
               <label className="block text-sm font-medium text-foreground mb-1.5">Full Name</label>
@@ -135,7 +177,7 @@ const ProfileEditor = () => {
             <input value={form.location} onChange={(e) => setForm({ ...form, location: e.target.value })} className={inputClass} placeholder="Noakhali, Bangladesh" />
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-sm font-medium text-foreground mb-1.5">GitHub URL</label>
               <input value={form.github_url} onChange={(e) => setForm({ ...form, github_url: e.target.value })} className={inputClass} placeholder="https://github.com/..." />
@@ -143,6 +185,10 @@ const ProfileEditor = () => {
             <div>
               <label className="block text-sm font-medium text-foreground mb-1.5">LinkedIn URL</label>
               <input value={form.linkedin_url} onChange={(e) => setForm({ ...form, linkedin_url: e.target.value })} className={inputClass} placeholder="https://linkedin.com/in/..." />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-foreground mb-1.5">Facebook URL</label>
+              <input value={form.facebook_url} onChange={(e) => setForm({ ...form, facebook_url: e.target.value })} className={inputClass} placeholder="https://facebook.com/..." />
             </div>
             <div>
               <label className="block text-sm font-medium text-foreground mb-1.5">Public Email</label>
