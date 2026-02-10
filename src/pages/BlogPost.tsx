@@ -5,14 +5,12 @@ import Layout from "@/components/layout/Layout";
 import { ArrowLeft, Calendar, Clock, Send, Eye } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import {
-  getProfileByUsername,
+  getDemoProfile,
   getPostBySlug,
   getComments,
   addComment,
   incrementPostView,
 } from "@/lib/firestore";
-
-const DEMO_USERNAME = "Devloper";
 
 const BlogPost = () => {
   const { slug } = useParams<{ slug: string }>();
@@ -29,7 +27,7 @@ const BlogPost = () => {
     if (!slug) return;
     const load = async () => {
       try {
-        const profile = await getProfileByUsername(DEMO_USERNAME);
+        const profile = await getDemoProfile();
         if (!profile) {
           setPost(null);
           return;
@@ -53,7 +51,7 @@ const BlogPost = () => {
     if (typeof window === "undefined") return;
     const key = `viewed_demo_post_${post.id}`;
     if (sessionStorage.getItem(key)) return;
-    getProfileByUsername(DEMO_USERNAME)
+    getDemoProfile()
       .then((profile) => {
         if (!profile) return;
         return incrementPostView(profile.id, post.id);
@@ -76,7 +74,7 @@ const BlogPost = () => {
     if (!commentName.trim() || !commentText.trim() || !post) return;
 
     try {
-      const profile = await getProfileByUsername(DEMO_USERNAME);
+      const profile = await getDemoProfile();
       if (!profile) return;
       await addComment(profile.id, post.id, {
         author_name: commentName.trim().slice(0, 100),

@@ -1,6 +1,6 @@
 import { useEffect, useState, ReactNode, createContext, useContext, useMemo } from "react";
 import { useParams, Link, useLocation } from "react-router-dom";
-import { getProfileByUsername, getTheme } from "@/lib/firestore";
+import { getProfileByUsername, getTheme, isDemoUsername } from "@/lib/firestore";
 import { User } from "lucide-react";
 
 export interface PortfolioProfile {
@@ -171,10 +171,10 @@ const PortfolioLayout = ({ children }: PortfolioLayoutProps) => {
         <nav className="fixed top-0 left-0 right-0 z-50 glass">
           <div className="max-w-6xl mx-auto flex items-center justify-between h-16 px-4">
             <Link to={`/u/${username}`} className="flex items-center gap-2">
-              {profile.avatar_url ? (
-                <img src={profile.avatar_url} alt="" className="w-8 h-8 rounded-full object-cover" />
-              ) : profile.username === "Devloper" ? (
+              {isDemoUsername(username) ? (
                 <img src="/Pro.png" alt="" className="w-8 h-8 rounded-full object-cover" />
+              ) : profile.avatar_url ? (
+                <img src={profile.avatar_url} alt="" className="w-8 h-8 rounded-full object-cover" />
               ) : null}
               <span className="text-lg font-heading font-bold text-foreground">
                 {profile.full_name || username}

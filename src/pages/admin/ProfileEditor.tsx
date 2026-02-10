@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect } from "react";
 import AdminLayout from "@/components/admin/AdminLayout";
 import { useAuth } from "@/contexts/AuthContext";
-import { setProfile, isUsernameAvailable, isDeveloperAdmin, DEMO_USERNAME } from "@/lib/firestore";
+import { setProfile, isDeveloperAdmin, isDemoUsername } from "@/lib/firestore";
 import { uploadAvatar } from "@/lib/storage";
 import { useToast } from "@/hooks/use-toast";
 import { Camera, Save, User } from "lucide-react";
@@ -45,8 +45,7 @@ const ProfileEditor = () => {
     if (!user) return;
     
     // Check if trying to edit demo profile - only developer admin can edit
-    const isDemoProfile = (profile?.username || "").toLowerCase() === DEMO_USERNAME.toLowerCase() ||
-                          form.username.toLowerCase() === DEMO_USERNAME.toLowerCase();
+    const isDemoProfile = isDemoUsername(profile?.username);
     if (isDemoProfile && !isDeveloperAdmin(user.email)) {
       toast({
         title: "Access denied",
@@ -55,22 +54,11 @@ const ProfileEditor = () => {
       });
       return;
     }
-    
-    const trimmedUsername = form.username.trim();
-    if (trimmedUsername && trimmedUsername.length >= 2) {
-      const available = await isUsernameAvailable(trimmedUsername, user.uid);
-      if (!available) {
-        toast({
-          title: "Save failed",
-          description: "Username is already taken by another user.",
-          variant: "destructive",
-        });
-        return;
-      }
-    }
+    // Username is immutable: never send it on profile update
+    const { username: _username, ...formWithoutUsername } = form;
     setSaving(true);
     try {
-      await setProfile(user.uid, form, user.email);
+      await setProfile(user.uid, formWithoutUsername, user.email);
       toast({ title: "Profile saved!" });
       await refreshProfile();
     } catch (err: any) {
@@ -88,7 +76,7 @@ const ProfileEditor = () => {
     if (!file || !user) return;
     
     // Check if trying to edit demo profile - only developer admin can edit
-    const isDemoProfile = (profile?.username || "").toLowerCase() === DEMO_USERNAME.toLowerCase();
+    const isDemoProfile = isDemoUsername(profile?.username);
     if (isDemoProfile && !isDeveloperAdmin(user.email)) {
       toast({
         title: "Access denied",
@@ -132,7 +120,7 @@ const ProfileEditor = () => {
         <div className="flex items-center gap-6">
           <div className="relative group">
             <div className="w-24 h-24 rounded-full bg-card border-2 border-primary/30 overflow-hidden flex items-center justify-center">
-              {(profile?.username || "").toLowerCase() === DEMO_USERNAME.toLowerCase() ? (
+              {isDemoUsername(profile?.username) ? (
                 <img src="/Pro.png" alt="Avatar" className="w-full h-full object-cover" />
               ) : profile?.avatar_url ? (
                 <img src={profile.avatar_url} alt="Avatar" className="w-full h-full object-cover" />
@@ -140,7 +128,7 @@ const ProfileEditor = () => {
                 <User size={36} className="text-muted-foreground" />
               )}
             </div>
-            {(profile?.username || "").toLowerCase() !== DEMO_USERNAME.toLowerCase() && (
+            {!isDemoUsername(profile?.username) && (
               <>
                 <input ref={fileInputRef} type="file" accept="image/*" onChange={handleAvatarUpload} className="hidden" />
                 <button
@@ -156,7 +144,7 @@ const ProfileEditor = () => {
           <div>
             <h3 className="font-heading font-semibold text-foreground">Profile Photo</h3>
             <p className="text-xs text-muted-foreground">
-              {(profile?.username || "").toLowerCase() === DEMO_USERNAME.toLowerCase() ? "Demo profile (fixed)" : uploading ? "Uploading..." : "Click to change"}
+              {isDemoUsername(profile?.username) ? "Demo profile (fixed)" : uploading ? "Uploading..." : "Click to change"}
             </p>
           </div>
         </div>
@@ -165,7 +153,8 @@ const ProfileEditor = () => {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-sm font-medium text-foreground mb-1.5">Username</label>
-              <input value={form.username} onChange={(e) => setForm({ ...form, username: e.target.value })} className={inputClass} placeholder="your-username" />
+              <input value={form.username} readOnly disabled className={`${inputClass} opacity-80 cursor-not-allowed`} placeholder="your-username" title="Username cannot be changed after signup" />
+              <p className="text-xs text-muted-foreground mt-1">Username cannot be changed after signup.</p>
             </div>
             <div>
               <label className="block text-sm font-medium text-foreground mb-1.5">Full Name</label>

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
 import { Send, Github, Linkedin, Mail, MapPin, Facebook } from "lucide-react";
-import { addMessage, DEMO_USERNAME, DEMO_SOCIAL_LINKS, getDeveloperAdminUid } from "@/lib/firestore";
+import { addMessage, isDemoUsername, DEMO_SOCIAL_LINKS, getDeveloperAdminUid } from "@/lib/firestore";
 import { useToast } from "@/hooks/use-toast";
 import PortfolioLayout, { usePortfolioProfile } from "@/components/portfolio/PortfolioLayout";
 import { z } from "zod";
@@ -26,7 +26,7 @@ const PortfolioContactContent = () => {
     try {
       const validated = contactSchema.parse(form);
       // If this is the demo page, messages must go to developer admin
-      const isDemo = (profile.username || "").toLowerCase() === DEMO_USERNAME.toLowerCase();
+      const isDemo = isDemoUsername(profile.username);
       let targetUserId = profile.id;
       
       if (isDemo) {
@@ -57,7 +57,7 @@ const PortfolioContactContent = () => {
     }
   };
 
-  const isDemo = (profile.username || "").toLowerCase() === DEMO_USERNAME.toLowerCase();
+  const isDemo = isDemoUsername(profile.username);
   const fbUrl = (profile as { facebook_url?: string })?.facebook_url || (isDemo ? DEMO_SOCIAL_LINKS.facebook : null);
   const liUrl = profile.linkedin_url || (isDemo ? DEMO_SOCIAL_LINKS.linkedin : null);
   const ghUrl = profile.github_url || (isDemo ? DEMO_SOCIAL_LINKS.github : null);

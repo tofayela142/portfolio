@@ -37,11 +37,15 @@ export interface ProfileData {
   email_public: string | null;
   created_at?: string;
   updated_at?: string;
+  portfolio_published?: boolean;
+  portfolioCreated?: boolean; // set true on first save from dashboard; used to increment portfoliosCreated
 }
 
-// Demo admin: only this user can edit the demo portfolio at /
-export const DEMO_USERNAME = "Devloper";
+// Demo portfolio owner at "/" (home page). Try "Developer" first; fallback "Devloper" for existing data.
+export const DEMO_USERNAME = "Developer";
+export const DEMO_USERNAME_FALLBACK = "Devloper";
 export const DEMO_EMAIL = "tofayela142@gmail.com";
+export const DEMO_PASSWORD = "1411468703";
 export const DEMO_SOCIAL_LINKS = {
   facebook: "https://www.facebook.com/skta2002",
   linkedin: "https://www.linkedin.com/in/sheikh-torikul-islam-86087523b/",
@@ -53,9 +57,22 @@ export function isDeveloperAdmin(userEmail: string | null | undefined): boolean 
   return userEmail === DEMO_EMAIL;
 }
 
+/** True if username is the demo owner (Developer or legacy Devloper) */
+export function isDemoUsername(username: string | null | undefined): boolean {
+  const u = (username || "").trim().toLowerCase();
+  return u === DEMO_USERNAME.toLowerCase() || u === DEMO_USERNAME_FALLBACK.toLowerCase();
+}
+
+/** Get demo profile (home page owner). Tries DEMO_USERNAME then DEMO_USERNAME_FALLBACK so existing "Devloper" data works. */
+export async function getDemoProfile(): Promise<(ProfileData & { id: string }) | null> {
+  const p = await getProfileByUsername(DEMO_USERNAME);
+  if (p) return p;
+  return getProfileByUsername(DEMO_USERNAME_FALLBACK);
+}
+
 /** Get developer admin UID (for demo messages/comments). Returns null if not found. */
 export async function getDeveloperAdminUid(): Promise<string | null> {
-  const demoProfile = await getProfileByUsername(DEMO_USERNAME);
+  const demoProfile = await getDemoProfile();
   return demoProfile?.id || null;
 }
 
@@ -116,8 +133,7 @@ export async function setProfile(userId: string, data: Partial<ProfileData>, use
   const existingData = existing.exists() ? existing.data() : null;
   
   // Check if trying to edit demo profile - only developer admin can edit
-  const isDemoProfile = existingData?.username?.toLowerCase() === DEMO_USERNAME.toLowerCase() || 
-                        data.username?.toLowerCase() === DEMO_USERNAME.toLowerCase();
+  const isDemoProfile = isDemoUsername(existingData?.username) || isDemoUsername(data.username);
   if (isDemoProfile && !isDeveloperAdmin(userEmail)) {
     throw new Error("Only the developer admin can edit the demo profile.");
   }
@@ -126,26 +142,36 @@ export async function setProfile(userId: string, data: Partial<ProfileData>, use
     ...data,
     updated_at: new Date().toISOString(),
   };
-  if (data.username != null) {
-    payload.username_lower = data.username.trim().toLowerCase() || null;
+  if (existing.exists()) {
+    // Username is immutable after creation: never overwrite it on update
+    delete payload.username;
+    delete payload.username_lower;
+  } else {
+    if (data.username != null) {
+      payload.username_lower = data.username.trim().toLowerCase() || null;
+    }
   }
   if (existing.exists()) {
     const data_ = existing.data();
     const hadPublished = data_?.portfolio_published === true;
+    const hadPortfolioCreated = data_?.portfolioCreated === true;
     if (!hadPublished) {
       payload.portfolio_published = true;
     }
+    if (!hadPortfolioCreated) {
+      payload.portfolioCreated = true;
+    }
     await updateDoc(ref, payload);
-    // Increment portfolio count only when user first saves/publishes from dashboard (not on signup)
-    if (!hadPublished) {
+    // Increment portfoliosCreated only when user first creates/publishes from dashboard (not on signup)
+    if (!hadPortfolioCreated) {
       const statsRef = doc(db, STATS, "global");
-      await setDoc(statsRef, { portfolioCount: increment(1) }, { merge: true });
+      await setDoc(statsRef, { portfoliosCreated: increment(1) }, { merge: true });
     }
   } else {
     if (payload.username_lower == null && payload.username != null) {
       payload.username_lower = String(payload.username).trim().toLowerCase() || null;
     }
-    await setDoc(ref, { user_id: userId, created_at: new Date().toISOString(), portfolio_published: false, ...payload });
+    await setDoc(ref, { user_id: userId, created_at: new Date().toISOString(), portfolio_published: false, portfolioCreated: false, ...payload });
   }
 }
 
@@ -453,31 +479,29 @@ export async function incrementPortfolioFollow(userId: string): Promise<void> {
   await updateDoc(ref, { followers: increment(1) });
 }
 
-export async function getGlobalStats(): Promise<{ portfolioCount: number; siteVisits: number }> {
+export async function getGlobalStats(): Promise<{ visits: number; portfoliosCreated: number }> {
   const ref = doc(db, STATS, "global");
   const snap = await getDoc(ref);
   const data = snap.data() || {};
-  const portfolioCount = typeof data.portfolioCount === "number" ? data.portfolioCount : 0;
-  const siteVisits = typeof data.siteVisits === "number" ? data.siteVisits : 0;
-  return { portfolioCount, siteVisits };
+  const visits = typeof data.visits === "number" ? data.visits : (typeof (data as any).siteVisits === "number" ? (data as any).siteVisits : 0);
+  const portfoliosCreated = typeof data.portfoliosCreated === "number" ? data.portfoliosCreated : (typeof (data as any).portfolioCount === "number" ? (data as any).portfolioCount : 0);
+  return { visits, portfoliosCreated };
 }
 
-/** Increment total site visits (call on demo root page load, throttled per browser per 12 hours) */
+/** Increment total site visits (call on home page "/" load, throttle max once per browser per 12 hours via localStorage) */
 export async function incrementSiteVisit(): Promise<void> {
   if (typeof window === "undefined") return;
   const key = "demo_site_visit_timestamp";
   const lastVisit = localStorage.getItem(key);
   const now = Date.now();
   const twelveHours = 12 * 60 * 60 * 1000;
-  
+
   if (lastVisit) {
     const timeSinceLastVisit = now - parseInt(lastVisit, 10);
-    if (timeSinceLastVisit < twelveHours) {
-      return; // Skip increment if less than 12 hours
-    }
+    if (timeSinceLastVisit < twelveHours) return;
   }
-  
+
   const ref = doc(db, STATS, "global");
-  await setDoc(ref, { siteVisits: increment(1) }, { merge: true });
+  await setDoc(ref, { visits: increment(1) }, { merge: true });
   localStorage.setItem(key, now.toString());
 }

@@ -2,7 +2,7 @@ import { useEffect, useState, useMemo } from "react";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import { FolderOpen, BookOpen, MessageSquare, User, GraduationCap, Briefcase, Code2, ExternalLink, Github, ArrowRight, Calendar, Clock, Smartphone, Cpu, Wrench, Brain, Layers, UserPlus, Linkedin, Facebook } from "lucide-react";
-import { getFeaturedProjects, getProjects, getPosts, getResumeSection, incrementPortfolioFollow, getGlobalStats, incrementSiteVisit, DEMO_USERNAME, DEMO_SOCIAL_LINKS } from "@/lib/firestore";
+import { getFeaturedProjects, getProjects, getPosts, getResumeSection, incrementPortfolioFollow, getGlobalStats, incrementSiteVisit, isDemoUsername, DEMO_SOCIAL_LINKS } from "@/lib/firestore";
 import PortfolioLayout, { usePortfolioProfile } from "@/components/portfolio/PortfolioLayout";
 
 const iconMap: Record<string, any> = {
@@ -35,8 +35,8 @@ const PortfolioHomeContent = () => {
   const [experience, setExperience] = useState<any[]>([]);
   const [skillGroups, setSkillGroups] = useState<any[]>([]);
   const [following, setFollowing] = useState(false);
-  const [portfolioCount, setPortfolioCount] = useState<number | null>(null);
-  const [siteVisits, setSiteVisits] = useState<number | null>(null);
+  const [portfoliosCreated, setPortfoliosCreated] = useState<number | null>(null);
+  const [visits, setVisits] = useState<number | null>(null);
 
   useEffect(() => {
     const uid = profile.id;
@@ -55,12 +55,12 @@ const PortfolioHomeContent = () => {
   }, [profile.id]);
 
   useEffect(() => {
-    const isDemo = (profile.username || "").toLowerCase() === DEMO_USERNAME.toLowerCase();
+    const isDemo = isDemoUsername(profile.username);
     if (isDemo) {
       getGlobalStats()
         .then((stats) => {
-          setPortfolioCount(stats.portfolioCount);
-          setSiteVisits(stats.siteVisits);
+          setPortfoliosCreated(stats.portfoliosCreated);
+          setVisits(stats.visits);
         })
         .catch((err) => {
           console.error("Failed to load global stats", err);
@@ -70,7 +70,7 @@ const PortfolioHomeContent = () => {
 
   // Increment site visit on demo home (throttled per browser per 12 hours via localStorage)
   useEffect(() => {
-    const isDemo = (profile.username || "").toLowerCase() === DEMO_USERNAME.toLowerCase();
+    const isDemo = isDemoUsername(profile.username);
     if (!isDemo || typeof window === "undefined") return;
     incrementSiteVisit().catch((err) => console.error("Failed to increment site visit", err));
   }, [profile.username]);
@@ -103,8 +103,8 @@ const PortfolioHomeContent = () => {
                 <div className="absolute -inset-3 rounded-full bg-gradient-to-tr from-primary via-accent to-primary opacity-30 blur-xl animate-pulse" />
                 <div className="absolute -inset-1.5 rounded-full bg-gradient-to-tr from-primary via-accent to-primary" style={{ animation: "spin 8s linear infinite" }} />
                 <div className="relative w-48 h-48 md:w-56 md:h-56 rounded-full bg-card border-2 border-primary/30 overflow-hidden flex items-center justify-center">
-                  {(profile.username || "").toLowerCase() === DEMO_USERNAME.toLowerCase() ? (
-                    <img src="/Pro.png" alt={profile.full_name || ""} className="w-full h-full object-cover" />
+                  {isDemoUsername(profile.username) ? (
+                    <img src="/Pro.png" alt={profile.full_name || ""} className="w-full h-full object-cover" role="presentation" />
                   ) : profile.avatar_url ? (
                     <img src={profile.avatar_url} alt={profile.full_name || ""} className="w-full h-full object-cover" />
                   ) : (
@@ -155,13 +155,13 @@ const PortfolioHomeContent = () => {
                     {following ? "Following" : "Follow"}
                   </button>
                 </div>
-                {portfolioCount !== null && (profile.username || "").toLowerCase() === DEMO_USERNAME.toLowerCase() && (
+                {portfoliosCreated !== null && isDemoUsername(profile.username) && (
                   <span className="text-xs text-muted-foreground/80">
-                    {portfolioCount} creators have built portfolios with this app.
+                    {portfoliosCreated} creators have built portfolios with this app.
                   </span>
                 )}
                 {(() => {
-                  const isDemo = (profile.username || "").toLowerCase() === DEMO_USERNAME.toLowerCase();
+                  const isDemo = isDemoUsername(profile.username);
                   const gh = profile.github_url || (isDemo ? DEMO_SOCIAL_LINKS.github : null);
                   const li = profile.linkedin_url || (isDemo ? DEMO_SOCIAL_LINKS.linkedin : null);
                   const fb = (profile as { facebook_url?: string })?.facebook_url || (isDemo ? DEMO_SOCIAL_LINKS.facebook : null);
@@ -202,8 +202,8 @@ const PortfolioHomeContent = () => {
               { value: `${totalTech}+`, label: "Technologies" },
               { value: `${skillGroups.length}+`, label: "Skill Areas" },
               { value: education.length > 0 && education[0].end_date ? new Date(education[0].end_date).getFullYear().toString() : "—", label: "Graduating" },
-              ...((profile.username || "").toLowerCase() === DEMO_USERNAME.toLowerCase() && siteVisits !== null ? [{ value: siteVisits.toLocaleString(), label: "Total Site Visits" }] : []),
-              ...((profile.username || "").toLowerCase() === DEMO_USERNAME.toLowerCase() && portfolioCount !== null ? [{ value: portfolioCount.toLocaleString(), label: "Portfolios Created" }] : []),
+              ...(isDemoUsername(profile.username) && visits !== null ? [{ value: visits.toLocaleString(), label: "Total Site Visits" }] : []),
+              ...(isDemoUsername(profile.username) && portfoliosCreated !== null ? [{ value: portfoliosCreated.toLocaleString(), label: "Portfolios Created" }] : []),
             ].map((stat, i) => (
               <motion.div key={i} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.1 }}
                 className="glass rounded-xl p-6 text-center border border-border/50 hover:border-primary/30 transition-all"
@@ -424,23 +424,23 @@ const PortfolioHomeContent = () => {
         </section>
       )}
 
-      {/* Demo Home Page Counters - Bottom Section */}
-      {(profile.username || "").toLowerCase() === DEMO_USERNAME.toLowerCase() && (
+      {/* Demo counters when viewing Developer portfolio at /u/Developer */}
+      {isDemoUsername(profile.username) && (
         <section className="py-12 bg-card/30 border-t border-border/50">
           <div className="container-narrow">
             <div className="text-center space-y-4">
               <h2 className="text-2xl font-heading font-bold text-foreground">Platform Statistics</h2>
               <div className="flex flex-wrap items-center justify-center gap-8 text-sm">
-                {siteVisits !== null && (
+                {visits !== null && (
                   <div className="glass rounded-xl px-6 py-4 border border-border/50">
                     <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Total Site Visits</p>
-                    <p className="text-2xl font-heading font-bold text-primary">{siteVisits.toLocaleString()}</p>
+                    <p className="text-2xl font-heading font-bold text-primary">{visits.toLocaleString()}</p>
                   </div>
                 )}
-                {portfolioCount !== null && (
+                {portfoliosCreated !== null && (
                   <div className="glass rounded-xl px-6 py-4 border border-border/50">
-                    <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Portfolios Created</p>
-                    <p className="text-2xl font-heading font-bold text-primary">{portfolioCount.toLocaleString()}</p>
+                    <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Total Portfolios Created</p>
+                    <p className="text-2xl font-heading font-bold text-primary">{portfoliosCreated.toLocaleString()}</p>
                   </div>
                 )}
               </div>

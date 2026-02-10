@@ -153,6 +153,9 @@ const Auth = () => {
                     </div>
                     {errors.name && <p className="text-xs text-destructive mt-1">{errors.name}</p>}
                   </div>
+                  <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-3 mb-4">
+                    <p className="text-sm text-foreground font-medium">Username cannot be changed after signup. Choose carefully.</p>
+                  </div>
                   <div>
                     <label className="block text-sm font-medium text-foreground mb-1.5">
                       Username <span className="text-muted-foreground">(for /u/username)</span>
@@ -172,7 +175,7 @@ const Auth = () => {
                       />
                     </div>
                     {errors.username && <p className="text-xs text-destructive mt-1">{errors.username}</p>}
-                    <p className="text-xs text-muted-foreground mt-1">Letters, numbers, hyphens and underscores only. Must be unique.</p>
+                    <p className="text-xs text-muted-foreground mt-1">Letters, numbers, hyphens and underscores only. Must be unique. <strong>Cannot be changed after signup.</strong></p>
                   </div>
                 </>
               )}

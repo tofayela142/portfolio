@@ -3,10 +3,9 @@ import { Link } from "react-router-dom";
 import Layout from "@/components/layout/Layout";
 import SectionHeading from "@/components/shared/SectionHeading";
 import { Search, Calendar, Clock } from "lucide-react";
-import { getProfileByUsername, getPosts } from "@/lib/firestore";
+import { getDemoProfile, getPosts } from "@/lib/firestore";
 import { motion } from "framer-motion";
 
-const DEMO_USERNAME = "Devloper";
 
 const Blog = () => {
   const [posts, setPosts] = useState<any[]>([]);
@@ -17,7 +16,7 @@ const Blog = () => {
   useEffect(() => {
     const load = async () => {
       try {
-        const profile = await getProfileByUsername(DEMO_USERNAME);
+        const profile = await getDemoProfile();
         if (!profile) {
           setPosts([]);
           return;

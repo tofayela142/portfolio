@@ -8,6 +8,7 @@ import ModeSwitch from "@/components/layout/ModeSwitch";
 import ProtectedRoute from "@/components/admin/ProtectedRoute";
 
 // Pages
+import HomePage from "./pages/HomePage";
 import Index from "./pages/Index";
 import About from "./pages/About";
 import Skills from "./pages/Skills";
@@ -48,8 +49,8 @@ const App = () => (
         <AuthProvider>
           <ModeSwitch />
           <Routes>
-            {/* Public Pages */}
-            <Route path="/" element={<Navigate to="/u/Devloper" replace />} />
+            {/* Public Pages - Home is Developer demo portfolio */}
+            <Route path="/" element={<HomePage />} />
             <Route path="/about" element={<About />} />
             <Route path="/skills" element={<Skills />} />
             <Route path="/projects" element={<Projects />} />

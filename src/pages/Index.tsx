@@ -1,7 +1,6 @@
 import { motion } from "framer-motion";
 import { Link } from "react-router-dom";
 import { ArrowRight, MessageSquare, BookOpen, FolderOpen, Smartphone, Cpu, Brain, Code2 } from "lucide-react";
-import HeroAvatar from "@/components/home/HeroAvatar";
 import Layout from "@/components/layout/Layout";
 import SectionHeading from "@/components/shared/SectionHeading";
 import ProjectCard from "@/components/shared/ProjectCard";
@@ -46,8 +45,19 @@ const Index = () => {
 
         <div className="container-narrow relative z-10 px-4">
           <div className="grid grid-cols-1 md:grid-cols-[auto_1fr] gap-10 items-center">
-            <div className="order-2 md:order-1">
-              <HeroAvatar />
+            <div className="order-2 md:order-1 flex justify-center md:justify-start">
+              <motion.div
+                initial={{ opacity: 0, scale: 0.8 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={{ duration: 0.6, delay: 0.2 }}
+                className="relative"
+              >
+                <div className="absolute -inset-3 rounded-full bg-gradient-to-tr from-primary via-accent to-primary opacity-30 blur-xl animate-pulse" />
+                <div className="absolute -inset-1.5 rounded-full bg-gradient-to-tr from-primary via-accent to-primary" style={{ animation: "spin 8s linear infinite" }} />
+                <div className="relative w-48 h-48 md:w-56 md:h-56 rounded-full bg-card border-2 border-primary/30 overflow-hidden flex items-center justify-center">
+                  <img src="/Pro.png" alt="Profile" className="w-full h-full object-cover" />
+                </div>
+              </motion.div>
             </div>
 
             <motion.div
