@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import { User, Camera } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
-import { getFirstProfile, setProfile } from "@/lib/firestore";
+import { getFirstProfile, setProfile, DEMO_USERNAME } from "@/lib/firestore";
 import { uploadAvatar } from "@/lib/storage";
 import { useToast } from "@/hooks/use-toast";
 
@@ -13,8 +13,15 @@ const HeroAvatar = () => {
   const { toast } = useToast();
 
   useEffect(() => {
-    if (user && profile?.avatar_url) setAvatarUrl(profile.avatar_url);
-  }, [user, profile?.avatar_url]);
+    if (user && profile?.avatar_url) {
+      const isDemoProfile = (profile?.username || "").toLowerCase() === DEMO_USERNAME.toLowerCase();
+      if (isDemoProfile) {
+        setAvatarUrl("/Pro.png");
+      } else {
+        setAvatarUrl(profile.avatar_url);
+      }
+    }
+  }, [user, profile?.avatar_url, profile?.username]);
 
   useEffect(() => {
     if (!user) getFirstProfile().then((p) => setAvatarUrl(p?.avatar_url ?? null));
@@ -47,6 +54,7 @@ const HeroAvatar = () => {
   };
 
   const isAdmin = !!user;
+  const isDemoProfile = (profile?.username || "").toLowerCase() === DEMO_USERNAME.toLowerCase();
 
   return (
     <motion.div
@@ -75,7 +83,7 @@ const HeroAvatar = () => {
           )}
         </div>
 
-        {isAdmin && (
+        {isAdmin && !isDemoProfile && (
           <>
             <input
               type="file"
