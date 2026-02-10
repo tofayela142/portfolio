@@ -1,8 +1,8 @@
 import { useEffect, useState, useMemo } from "react";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
-import { FolderOpen, BookOpen, MessageSquare, User, GraduationCap, Briefcase, Code2, ExternalLink, Github, ArrowRight, Calendar, Clock, Smartphone, Cpu, Wrench, Brain, Layers, UserPlus } from "lucide-react";
-import { getFeaturedProjects, getProjects, getPosts, getResumeSection, incrementPortfolioFollow, getGlobalStats } from "@/lib/firestore";
+import { FolderOpen, BookOpen, MessageSquare, User, GraduationCap, Briefcase, Code2, ExternalLink, Github, ArrowRight, Calendar, Clock, Smartphone, Cpu, Wrench, Brain, Layers, UserPlus, Linkedin, Facebook } from "lucide-react";
+import { getFeaturedProjects, getProjects, getPosts, getResumeSection, incrementPortfolioFollow, getGlobalStats, incrementSiteVisit, DEMO_USERNAME, DEMO_SOCIAL_LINKS } from "@/lib/firestore";
 import PortfolioLayout, { usePortfolioProfile } from "@/components/portfolio/PortfolioLayout";
 
 const iconMap: Record<string, any> = {
@@ -36,6 +36,7 @@ const PortfolioHomeContent = () => {
   const [skillGroups, setSkillGroups] = useState<any[]>([]);
   const [following, setFollowing] = useState(false);
   const [portfolioCount, setPortfolioCount] = useState<number | null>(null);
+  const [siteVisits, setSiteVisits] = useState<number | null>(null);
 
   useEffect(() => {
     const uid = profile.id;
@@ -54,12 +55,27 @@ const PortfolioHomeContent = () => {
   }, [profile.id]);
 
   useEffect(() => {
-    if (profile.username !== "Devloper") return;
-    getGlobalStats()
-      .then((stats) => setPortfolioCount(stats.portfolioCount))
-      .catch((err) => {
-        console.error("Failed to load global stats", err);
-      });
+    const isDemo = (profile.username || "").toLowerCase() === DEMO_USERNAME.toLowerCase();
+    if (isDemo) {
+      getGlobalStats()
+        .then((stats) => {
+          setPortfolioCount(stats.portfolioCount);
+          setSiteVisits(stats.siteVisits);
+        })
+        .catch((err) => {
+          console.error("Failed to load global stats", err);
+        });
+    }
+  }, [profile.username]);
+
+  // Increment site visit on demo home (throttled per session)
+  useEffect(() => {
+    const isDemo = (profile.username || "").toLowerCase() === DEMO_USERNAME.toLowerCase();
+    if (!isDemo || typeof window === "undefined") return;
+    const key = "demo_site_visit_recorded";
+    if (sessionStorage.getItem(key)) return;
+    incrementSiteVisit().catch((err) => console.error("Failed to increment site visit", err));
+    sessionStorage.setItem(key, "1");
   }, [profile.username]);
 
   const handleFollow = async () => {
@@ -142,11 +158,38 @@ const PortfolioHomeContent = () => {
                     {following ? "Following" : "Follow"}
                   </button>
                 </div>
-                {portfolioCount !== null && (
+                {portfolioCount !== null && (profile.username || "").toLowerCase() === DEMO_USERNAME.toLowerCase() && (
                   <span className="text-xs text-muted-foreground/80">
-                    {portfolioCount} creators have already built portfolios with this app.
+                    {portfolioCount} creators have built portfolios with this app.
                   </span>
                 )}
+                {(() => {
+                  const isDemo = (profile.username || "").toLowerCase() === DEMO_USERNAME.toLowerCase();
+                  const gh = profile.github_url || (isDemo ? DEMO_SOCIAL_LINKS.github : null);
+                  const li = profile.linkedin_url || (isDemo ? DEMO_SOCIAL_LINKS.linkedin : null);
+                  const fb = (profile as { facebook_url?: string })?.facebook_url || (isDemo ? DEMO_SOCIAL_LINKS.facebook : null);
+                  const socials = [gh, li, fb].filter(Boolean) as string[];
+                  if (socials.length === 0) return null;
+                  return (
+                    <div className="flex items-center gap-2">
+                      {gh && (
+                        <a href={gh} target="_blank" rel="noopener noreferrer" className="p-2 rounded-lg text-muted-foreground hover:text-primary hover:bg-primary/10 transition-all" title="GitHub">
+                          <Github size={18} />
+                        </a>
+                      )}
+                      {li && (
+                        <a href={li} target="_blank" rel="noopener noreferrer" className="p-2 rounded-lg text-muted-foreground hover:text-primary hover:bg-primary/10 transition-all" title="LinkedIn">
+                          <Linkedin size={18} />
+                        </a>
+                      )}
+                      {fb && (
+                        <a href={fb} target="_blank" rel="noopener noreferrer" className="p-2 rounded-lg text-muted-foreground hover:text-primary hover:bg-primary/10 transition-all" title="Facebook">
+                          <Facebook size={18} />
+                        </a>
+                      )}
+                    </div>
+                  );
+                })()}
               </div>
             </motion.div>
           </div>
@@ -156,12 +199,14 @@ const PortfolioHomeContent = () => {
       {/* Stats Cards */}
       <section className="section-padding">
         <div className="container-narrow">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+          <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4">
             {[
               { value: `${allProjects.length}+`, label: "Projects" },
               { value: `${totalTech}+`, label: "Technologies" },
               { value: `${skillGroups.length}+`, label: "Skill Areas" },
               { value: education.length > 0 && education[0].end_date ? new Date(education[0].end_date).getFullYear().toString() : "—", label: "Graduating" },
+              ...((profile.username || "").toLowerCase() === DEMO_USERNAME.toLowerCase() && siteVisits !== null ? [{ value: siteVisits.toLocaleString(), label: "Total Site Visits" }] : []),
+              ...((profile.username || "").toLowerCase() === DEMO_USERNAME.toLowerCase() && portfolioCount !== null ? [{ value: portfolioCount.toLocaleString(), label: "Portfolios Created" }] : []),
             ].map((stat, i) => (
               <motion.div key={i} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.1 }}
                 className="glass rounded-xl p-6 text-center border border-border/50 hover:border-primary/30 transition-all"

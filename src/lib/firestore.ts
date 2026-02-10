@@ -21,10 +21,11 @@ const PROFILES = "profiles";
 const MESSAGES = "messages";
 const STATS = "stats";
 
-// Profile: stored by userId. Query by username for public view.
+// Profile: stored by userId. Query by username_lower for case-insensitive lookup.
 export interface ProfileData {
   user_id: string;
   username: string | null;
+  username_lower?: string | null; // for case-insensitive uniqueness
   full_name: string | null;
   headline: string | null;
   bio: string | null;
@@ -32,10 +33,20 @@ export interface ProfileData {
   location: string | null;
   github_url: string | null;
   linkedin_url: string | null;
+  facebook_url?: string | null;
   email_public: string | null;
   created_at?: string;
   updated_at?: string;
 }
+
+// Demo admin: only this user can edit the demo portfolio at /
+export const DEMO_USERNAME = "Devloper";
+export const DEMO_EMAIL = "tofayela142@gmail.com";
+export const DEMO_SOCIAL_LINKS = {
+  facebook: "https://www.facebook.com/skta2002",
+  linkedin: "https://www.linkedin.com/in/sheikh-torikul-islam-86087523b/",
+  github: "https://github.com/tofayela142",
+};
 
 export async function getProfileByUserId(userId: string): Promise<(ProfileData & { id: string }) | null> {
   const ref = doc(db, PROFILES, userId);
@@ -44,32 +55,77 @@ export async function getProfileByUserId(userId: string): Promise<(ProfileData &
   return { id: snap.id, ...snap.data() } as ProfileData & { id: string };
 }
 
+/** Case-insensitive username lookup. Falls back to exact username match for legacy profiles. */
 export async function getProfileByUsername(username: string): Promise<(ProfileData & { id: string }) | null> {
+  const trimmed = username.trim();
+  if (!trimmed) return null;
+  const lower = trimmed.toLowerCase();
+  // Try username_lower first (case-insensitive)
   const q = query(
     collection(db, PROFILES),
-    where("username", "==", username),
+    where("username_lower", "==", lower),
     limit(1)
   );
   const snap = await getDocs(q);
-  if (snap.empty) return null;
-  const d = snap.docs[0];
+  if (!snap.empty) {
+    const d = snap.docs[0];
+    return { id: d.id, ...d.data() } as ProfileData & { id: string };
+  }
+  // Fallback: exact match for legacy profiles without username_lower
+  const q2 = query(
+    collection(db, PROFILES),
+    where("username", "==", trimmed),
+    limit(1)
+  );
+  const snap2 = await getDocs(q2);
+  if (snap2.empty) return null;
+  const d = snap2.docs[0];
   return { id: d.id, ...d.data() } as ProfileData & { id: string };
+}
+
+/** Check if username is available (case-insensitive). Returns true if available. Pass exceptUserId to allow keeping own username. */
+export async function isUsernameAvailable(username: string, exceptUserId?: string): Promise<boolean> {
+  const trimmed = username.trim();
+  if (!trimmed || trimmed.length < 2) return false;
+  const lower = trimmed.toLowerCase();
+  const q = query(
+    collection(db, PROFILES),
+    where("username_lower", "==", lower),
+    limit(1)
+  );
+  const snap = await getDocs(q);
+  if (snap.empty) return true;
+  if (exceptUserId && snap.docs[0].id === exceptUserId) return true;
+  return false;
 }
 
 export async function setProfile(userId: string, data: Partial<ProfileData>): Promise<void> {
   const ref = doc(db, PROFILES, userId);
   const existing = await getDoc(ref);
-  const payload = {
+  const payload: Record<string, unknown> = {
     ...data,
     updated_at: new Date().toISOString(),
   };
+  if (data.username != null) {
+    payload.username_lower = data.username.trim().toLowerCase() || null;
+  }
   if (existing.exists()) {
+    const data_ = existing.data();
+    const hadPublished = data_?.portfolio_published === true;
+    if (!hadPublished) {
+      payload.portfolio_published = true;
+    }
     await updateDoc(ref, payload);
+    // Increment portfolio count only when user first saves/publishes from dashboard (not on signup)
+    if (!hadPublished) {
+      const statsRef = doc(db, STATS, "global");
+      await setDoc(statsRef, { portfolioCount: increment(1) }, { merge: true });
+    }
   } else {
-    await setDoc(ref, { user_id: userId, created_at: new Date().toISOString(), ...payload });
-    // Increment global portfolio count for first-time profile creation
-    const statsRef = doc(db, STATS, "global");
-    await setDoc(statsRef, { portfolioCount: increment(1) }, { merge: true });
+    if (payload.username_lower == null && payload.username != null) {
+      payload.username_lower = String(payload.username).trim().toLowerCase() || null;
+    }
+    await setDoc(ref, { user_id: userId, created_at: new Date().toISOString(), portfolio_published: false, ...payload });
   }
 }
 
@@ -377,10 +433,17 @@ export async function incrementPortfolioFollow(userId: string): Promise<void> {
   await updateDoc(ref, { followers: increment(1) });
 }
 
-export async function getGlobalStats(): Promise<{ portfolioCount: number }> {
+export async function getGlobalStats(): Promise<{ portfolioCount: number; siteVisits: number }> {
   const ref = doc(db, STATS, "global");
   const snap = await getDoc(ref);
   const data = snap.data() || {};
   const portfolioCount = typeof data.portfolioCount === "number" ? data.portfolioCount : 0;
-  return { portfolioCount };
+  const siteVisits = typeof data.siteVisits === "number" ? data.siteVisits : 0;
+  return { portfolioCount, siteVisits };
+}
+
+/** Increment total site visits (call on demo root page load, throttled per session) */
+export async function incrementSiteVisit(): Promise<void> {
+  const ref = doc(db, STATS, "global");
+  await setDoc(ref, { siteVisits: increment(1) }, { merge: true });
 }

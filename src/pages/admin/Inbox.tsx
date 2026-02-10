@@ -1,28 +1,38 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import AdminLayout from "@/components/admin/AdminLayout";
 import { useAuth } from "@/contexts/AuthContext";
 import { getMessages, toggleMessageRead, deleteMessage } from "@/lib/firestore";
-import { Trash2, Mail, MailOpen } from "lucide-react";
+import { Trash2, Mail, MailOpen, RefreshCw } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
 const Inbox = () => {
   const { user } = useAuth();
   const { toast } = useToast();
   const [messages, setMessages] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  const fetchMessages = useCallback(async () => {
+    if (!user) return;
+    setLoading(true);
+    try {
+      const data = await getMessages(user.uid);
+      setMessages(data);
+    } catch (err: any) {
+      console.error("Failed to load inbox messages", err);
+      toast({
+        title: "Failed to load messages",
+        description: err?.message || "Please check your connection or Firestore rules.",
+        variant: "destructive",
+      });
+      setMessages([]);
+    } finally {
+      setLoading(false);
+    }
+  }, [user, toast]);
 
   useEffect(() => {
-    if (!user) return;
-    getMessages(user.uid)
-      .then(setMessages)
-      .catch((err: any) => {
-        console.error("Failed to load inbox messages", err);
-        toast({
-          title: "Failed to load messages",
-          description: err?.message || "Please check your connection or Firestore rules.",
-          variant: "destructive",
-        });
-      });
-  }, [user, toast]);
+    fetchMessages();
+  }, [fetchMessages]);
 
   const toggleRead = async (id: string, read: boolean) => {
     try {
@@ -54,8 +64,23 @@ const Inbox = () => {
 
   return (
     <AdminLayout title="Inbox">
-      <p className="text-sm text-muted-foreground mb-6">{messages.filter((m) => !m.read).length} unread messages</p>
+      <div className="flex items-center justify-between mb-6">
+        <p className="text-sm text-muted-foreground">{messages.filter((m) => !m.read).length} unread messages</p>
+        <button
+          onClick={() => fetchMessages()}
+          disabled={loading}
+          className="inline-flex items-center gap-2 px-3 py-2 rounded-lg text-sm text-muted-foreground hover:text-foreground hover:bg-secondary transition-all disabled:opacity-50"
+        >
+          <RefreshCw size={16} className={loading ? "animate-spin" : ""} />
+          Refresh
+        </button>
+      </div>
 
+      {loading ? (
+        <div className="flex items-center justify-center py-12">
+          <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+        </div>
+      ) : (
       <div className="space-y-3">
         {messages.map((msg) => (
           <div key={msg.id} className={`glass rounded-xl p-5 ${!msg.read ? "border-primary/30" : ""}`}>
@@ -82,8 +107,9 @@ const Inbox = () => {
             </div>
           </div>
         ))}
-        {messages.length === 0 && <p className="text-center text-muted-foreground py-12">No messages yet.</p>}
+        {messages.length === 0 && !loading && <p className="text-center text-muted-foreground py-12">No messages yet.</p>}
       </div>
+      )}
     </AdminLayout>
   );
 };

@@ -1,19 +1,34 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import AdminLayout from "@/components/admin/AdminLayout";
 import { useAuth } from "@/contexts/AuthContext";
 import { getAllCommentsForUser, approveComment, deleteComment } from "@/lib/firestore";
 import { useToast } from "@/hooks/use-toast";
-import { Check, Trash2 } from "lucide-react";
+import { Check, Trash2, RefreshCw } from "lucide-react";
 
 const CommentsModeration = () => {
   const { user } = useAuth();
   const { toast } = useToast();
   const [comments, setComments] = useState<{ comment: any; postTitle: string; postId: string }[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  const fetchComments = useCallback(async () => {
+    if (!user) return;
+    setLoading(true);
+    try {
+      const data = await getAllCommentsForUser(user.uid);
+      setComments(data);
+    } catch (err: any) {
+      console.error("Failed to load comments", err);
+      toast({ title: "Failed to load comments", description: err?.message, variant: "destructive" });
+      setComments([]);
+    } finally {
+      setLoading(false);
+    }
+  }, [user, toast]);
 
   useEffect(() => {
-    if (!user) return;
-    getAllCommentsForUser(user.uid).then(setComments);
-  }, [user]);
+    fetchComments();
+  }, [fetchComments]);
 
   const approve = async (postId: string, commentId: string) => {
     try {
@@ -38,6 +53,22 @@ const CommentsModeration = () => {
 
   return (
     <AdminLayout title="Comments Moderation">
+      <div className="flex items-center justify-end mb-6">
+        <button
+          onClick={fetchComments}
+          disabled={loading}
+          className="inline-flex items-center gap-2 px-3 py-2 rounded-lg text-sm text-muted-foreground hover:text-foreground hover:bg-secondary transition-all disabled:opacity-50"
+        >
+          <RefreshCw size={16} className={loading ? "animate-spin" : ""} />
+          Refresh
+        </button>
+      </div>
+      {loading ? (
+        <div className="flex items-center justify-center py-12">
+          <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+        </div>
+      ) : (
+      <>
       {pending.length > 0 && (
         <div className="mb-8">
           <h2 className="text-lg font-heading font-semibold text-foreground mb-4">
@@ -91,9 +122,11 @@ const CommentsModeration = () => {
               </div>
             </div>
           ))}
-          {approved.length === 0 && <p className="text-center text-muted-foreground py-8">No approved comments.</p>}
+          {approved.length === 0 && !loading && <p className="text-center text-muted-foreground py-8">No approved comments.</p>}
         </div>
       </div>
+      </>
+      )}
     </AdminLayout>
   );
 };

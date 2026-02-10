@@ -188,6 +188,9 @@ const BlogManager = () => {
                   {post.published ? "Published" : "Draft"}
                 </span>
                 <span className="text-xs text-muted-foreground">{post.created_at ? new Date(post.created_at).toLocaleDateString() : ""}</span>
+                <span className="text-xs text-muted-foreground flex items-center gap-1">
+                  <Eye size={12} /> {(post.views as number) ?? 0} views
+                </span>
               </div>
             </div>
             <div className="flex items-center gap-1">

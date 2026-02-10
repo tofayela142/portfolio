@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect } from "react";
 import AdminLayout from "@/components/admin/AdminLayout";
 import { useAuth } from "@/contexts/AuthContext";
-import { setProfile } from "@/lib/firestore";
+import { setProfile, isUsernameAvailable } from "@/lib/firestore";
 import { uploadAvatar } from "@/lib/storage";
 import { useToast } from "@/hooks/use-toast";
 import { Camera, Save, User } from "lucide-react";
@@ -20,11 +20,13 @@ const ProfileEditor = () => {
     location: profile?.location || "",
     github_url: profile?.github_url || "",
     linkedin_url: profile?.linkedin_url || "",
+    facebook_url: (profile as { facebook_url?: string })?.facebook_url || "",
     email_public: profile?.email_public || "",
   });
 
   useEffect(() => {
     if (profile) {
+      const p = profile as { facebook_url?: string };
       setForm({
         username: profile.username || "",
         full_name: profile.full_name || "",
@@ -33,6 +35,7 @@ const ProfileEditor = () => {
         location: profile.location || "",
         github_url: profile.github_url || "",
         linkedin_url: profile.linkedin_url || "",
+        facebook_url: p.facebook_url || "",
         email_public: profile.email_public || "",
       });
     }
@@ -40,6 +43,18 @@ const ProfileEditor = () => {
 
   const handleSave = async () => {
     if (!user) return;
+    const trimmedUsername = form.username.trim();
+    if (trimmedUsername && trimmedUsername.length >= 2) {
+      const available = await isUsernameAvailable(trimmedUsername, user.uid);
+      if (!available) {
+        toast({
+          title: "Save failed",
+          description: "Username is already taken by another user.",
+          variant: "destructive",
+        });
+        return;
+      }
+    }
     setSaving(true);
     try {
       await setProfile(user.uid, form);
@@ -140,7 +155,7 @@ const ProfileEditor = () => {
             <input value={form.location} onChange={(e) => setForm({ ...form, location: e.target.value })} className={inputClass} placeholder="Noakhali, Bangladesh" />
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-sm font-medium text-foreground mb-1.5">GitHub URL</label>
               <input value={form.github_url} onChange={(e) => setForm({ ...form, github_url: e.target.value })} className={inputClass} placeholder="https://github.com/..." />
@@ -148,6 +163,10 @@ const ProfileEditor = () => {
             <div>
               <label className="block text-sm font-medium text-foreground mb-1.5">LinkedIn URL</label>
               <input value={form.linkedin_url} onChange={(e) => setForm({ ...form, linkedin_url: e.target.value })} className={inputClass} placeholder="https://linkedin.com/in/..." />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-foreground mb-1.5">Facebook URL</label>
+              <input value={form.facebook_url} onChange={(e) => setForm({ ...form, facebook_url: e.target.value })} className={inputClass} placeholder="https://facebook.com/..." />
             </div>
             <div>
               <label className="block text-sm font-medium text-foreground mb-1.5">Public Email</label>

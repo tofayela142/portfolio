@@ -40,12 +40,17 @@ const Dashboard = () => {
           Welcome back, {profile?.full_name || "Admin"}!
         </h2>
         <p className="text-sm text-muted-foreground mt-1">
-          {profile?.username && (
+          {profile?.username ? (
             <>
               Your portfolio:{" "}
               <a href={`/u/${profile.username}`} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">
                 /u/{profile.username}
               </a>
+            </>
+          ) : (
+            <>
+              Set a username in{" "}
+              <Link to="/admin/profile" className="text-primary hover:underline">Profile</Link> to get your portfolio URL.
             </>
           )}
         </p>

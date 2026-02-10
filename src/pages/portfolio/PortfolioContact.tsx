@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
-import { Send, Github, Linkedin, Mail, MapPin } from "lucide-react";
-import { addMessage } from "@/lib/firestore";
+import { Send, Github, Linkedin, Mail, MapPin, Facebook } from "lucide-react";
+import { addMessage, DEMO_USERNAME, DEMO_SOCIAL_LINKS } from "@/lib/firestore";
 import { useToast } from "@/hooks/use-toast";
 import PortfolioLayout, { usePortfolioProfile } from "@/components/portfolio/PortfolioLayout";
 import { z } from "zod";
@@ -45,9 +45,15 @@ const PortfolioContactContent = () => {
     }
   };
 
+  const isDemo = (profile.username || "").toLowerCase() === DEMO_USERNAME.toLowerCase();
+  const fbUrl = (profile as { facebook_url?: string })?.facebook_url || (isDemo ? DEMO_SOCIAL_LINKS.facebook : null);
+  const liUrl = profile.linkedin_url || (isDemo ? DEMO_SOCIAL_LINKS.linkedin : null);
+  const ghUrl = profile.github_url || (isDemo ? DEMO_SOCIAL_LINKS.github : null);
+
   const contactLinks = [
-    profile.github_url && { icon: <Github size={20} />, label: "GitHub", href: profile.github_url },
-    profile.linkedin_url && { icon: <Linkedin size={20} />, label: "LinkedIn", href: profile.linkedin_url },
+    ghUrl && { icon: <Github size={20} />, label: "GitHub", href: ghUrl },
+    liUrl && { icon: <Linkedin size={20} />, label: "LinkedIn", href: liUrl },
+    fbUrl && { icon: <Facebook size={20} />, label: "Facebook", href: fbUrl },
     profile.email_public && { icon: <Mail size={20} />, label: "Email", href: `mailto:${profile.email_public}` },
     profile.location && { icon: <MapPin size={20} />, label: "Location", href: "#" },
   ].filter(Boolean) as { icon: React.ReactNode; label: string; href: string }[];
