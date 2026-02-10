@@ -346,17 +346,28 @@ const PortfolioHomeContent = () => {
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               {posts.map((post, i) => (
                 <motion.div key={post.id} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }}>
-                  <Link to={`/u/${profile.username || ""}/blog/${post.slug}`} className="glass rounded-xl p-6 border border-border/50 hover:border-primary/30 transition-all block h-full">
-                    <div className="flex flex-wrap gap-1.5 mb-4">
-                      {(post.tags || []).map((tag: string) => (
-                        <span key={tag} className="px-2 py-0.5 text-xs rounded-full bg-primary/10 text-primary border border-primary/20">{tag}</span>
-                      ))}
-                    </div>
-                    <h3 className="font-heading font-semibold text-foreground mb-2 text-lg">{post.title}</h3>
-                    <p className="text-sm text-muted-foreground line-clamp-2 mb-4">{post.excerpt}</p>
-                    <div className="flex items-center gap-4 text-xs text-muted-foreground/60">
-                      <span className="inline-flex items-center gap-1"><Calendar size={12} /> {new Date(post.created_at).toLocaleDateString("en", { month: "short", day: "numeric", year: "numeric" })}</span>
-                      <span className="inline-flex items-center gap-1"><Clock size={12} /> {post.reading_time || "5 min read"}</span>
+                  <Link to={`/u/${profile.username || ""}/blog/${post.slug}`} className="glass rounded-xl overflow-hidden border border-border/50 hover:border-primary/30 transition-all block h-full">
+                    {post.image_url && (
+                      <div className="w-full h-32 overflow-hidden">
+                        <img
+                          src={post.image_url}
+                          alt={post.title}
+                          className="w-full h-full object-cover"
+                        />
+                      </div>
+                    )}
+                    <div className="p-6">
+                      <div className="flex flex-wrap gap-1.5 mb-4">
+                        {(post.tags || []).map((tag: string) => (
+                          <span key={tag} className="px-2 py-0.5 text-xs rounded-full bg-primary/10 text-primary border border-primary/20">{tag}</span>
+                        ))}
+                      </div>
+                      <h3 className="font-heading font-semibold text-foreground mb-2 text-lg">{post.title}</h3>
+                      <p className="text-sm text-muted-foreground line-clamp-2 mb-4">{post.excerpt}</p>
+                      <div className="flex items-center gap-4 text-xs text-muted-foreground/60">
+                        <span className="inline-flex items-center gap-1"><Calendar size={12} /> {new Date(post.created_at).toLocaleDateString("en", { month: "short", day: "numeric", year: "numeric" })}</span>
+                        <span className="inline-flex items-center gap-1"><Clock size={12} /> {post.reading_time || "5 min read"}</span>
+                      </div>
                     </div>
                   </Link>
                 </motion.div>
