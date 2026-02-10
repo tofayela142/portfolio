@@ -2,8 +2,9 @@ import { useEffect, useState } from "react";
 import AdminLayout from "@/components/admin/AdminLayout";
 import { useAuth } from "@/contexts/AuthContext";
 import { getPosts, addPost, updatePost, deletePost } from "@/lib/firestore";
+import { uploadBlogImage } from "@/lib/storage";
 import { useToast } from "@/hooks/use-toast";
-import { Plus, Trash2, Save, Eye, EyeOff } from "lucide-react";
+import { Plus, Trash2, Save, Eye, EyeOff, Image as ImageIcon } from "lucide-react";
 
 interface PostForm {
   id?: string;
@@ -14,10 +15,18 @@ interface PostForm {
   tags: string[];
   reading_time: string;
   published: boolean;
+   image_url?: string;
 }
 
 const emptyPost: PostForm = {
-  title: "", slug: "", excerpt: "", content: "", tags: [], reading_time: "5 min read", published: false,
+  title: "",
+  slug: "",
+  excerpt: "",
+  content: "",
+  tags: [],
+  reading_time: "5 min read",
+  published: false,
+  image_url: "",
 };
 
 const BlogManager = () => {
@@ -26,6 +35,7 @@ const BlogManager = () => {
   const [posts, setPosts] = useState<any[]>([]);
   const [editing, setEditing] = useState<PostForm | null>(null);
   const [saving, setSaving] = useState(false);
+  const [imageFile, setImageFile] = useState<File | null>(null);
 
   useEffect(() => {
     if (!user) return;
@@ -36,21 +46,38 @@ const BlogManager = () => {
     if (!editing || !user) return;
     setSaving(true);
     const slug = editing.slug || editing.title.toLowerCase().replace(/\s+/g, "-").replace(/[^a-z0-9-]/g, "");
-    const payload = { ...editing, slug, user_id: user.uid };
+    const basePayload = { ...editing, slug, user_id: user.uid };
 
     try {
       if (editing.id) {
-        const { id, ...rest } = payload;
-        await updatePost(user.uid, id!, rest);
-        setPosts((prev) => prev.map((p) => (p.id === id ? { ...p, ...rest } : p)));
+        const { id, ...rest } = basePayload;
+        let imageUrl = editing.image_url || null;
+        if (imageFile) {
+          imageUrl = await uploadBlogImage(user.uid, id!, imageFile);
+        }
+        await updatePost(user.uid, id!, { ...rest, image_url: imageUrl });
+        setPosts((prev) =>
+          prev.map((p) => (p.id === id ? { ...p, ...rest, image_url: imageUrl, updated_at: new Date().toISOString() } : p))
+        );
         toast({ title: "Post updated!" });
         setEditing(null);
+        setImageFile(null);
       } else {
-        const { id, ...rest } = payload;
-        const newId = await addPost(user.uid, rest);
-        setPosts((prev) => [{ id: newId, ...rest, created_at: new Date().toISOString() }, ...prev]);
+        const { id, ...rest } = basePayload;
+        // First create the post without image to get postId
+        const newId = await addPost(user.uid, { ...rest, image_url: null });
+        let imageUrl: string | null = null;
+        if (imageFile) {
+          imageUrl = await uploadBlogImage(user.uid, newId, imageFile);
+          await updatePost(user.uid, newId, { image_url: imageUrl });
+        }
+        setPosts((prev) => [
+          { id: newId, ...rest, image_url: imageUrl, created_at: new Date().toISOString(), updated_at: new Date().toISOString() },
+          ...prev,
+        ]);
         toast({ title: "Post created!" });
         setEditing(null);
+        setImageFile(null);
       }
     } catch (err: any) {
       toast({ title: "Error", description: err?.message, variant: "destructive" });
@@ -90,6 +117,30 @@ const BlogManager = () => {
             <div>
               <label className="block text-sm font-medium text-foreground mb-1.5">Excerpt</label>
               <textarea value={editing.excerpt} onChange={(e) => setEditing({ ...editing, excerpt: e.target.value })} className={`${inputClass} resize-none`} rows={2} placeholder="Short summary..." />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-foreground mb-1.5">Featured Image (optional)</label>
+              <div className="flex items-center gap-3">
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0] || null;
+                    setImageFile(file);
+                  }}
+                  className="block w-full text-sm text-muted-foreground file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-medium file:bg-primary/10 file:text-primary hover:file:bg-primary/20"
+                />
+                {(editing.image_url || imageFile) && (
+                  <div className="w-16 h-16 rounded-md overflow-hidden border border-border/50 flex items-center justify-center bg-card">
+                    {imageFile ? (
+                      <ImageIcon size={20} className="text-primary" />
+                    ) : (
+                      <img src={editing.image_url} alt="Post" className="w-full h-full object-cover" />
+                    )}
+                  </div>
+                )}
+              </div>
+              <p className="text-xs text-muted-foreground mt-1">This image will appear on your blog cards and post header.</p>
             </div>
             <div>
               <label className="block text-sm font-medium text-foreground mb-1.5">Content (Markdown)</label>

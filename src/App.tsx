@@ -2,7 +2,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { AuthProvider } from "@/contexts/AuthContext";
 import ModeSwitch from "@/components/layout/ModeSwitch";
 import ProtectedRoute from "@/components/admin/ProtectedRoute";
@@ -49,7 +49,7 @@ const App = () => (
           <ModeSwitch />
           <Routes>
             {/* Public Pages */}
-            <Route path="/" element={<Index />} />
+            <Route path="/" element={<Navigate to="/u/Devloper" replace />} />
             <Route path="/about" element={<About />} />
             <Route path="/skills" element={<Skills />} />
             <Route path="/projects" element={<Projects />} />

@@ -2,7 +2,7 @@ import { useState, useRef, useEffect } from "react";
 import AdminLayout from "@/components/admin/AdminLayout";
 import { useAuth } from "@/contexts/AuthContext";
 import { setProfile } from "@/lib/firestore";
-import { uploadToCloudinary } from "@/lib/cloudinary";
+import { uploadAvatar } from "@/lib/storage";
 import { useToast } from "@/hooks/use-toast";
 import { Camera, Save, User } from "lucide-react";
 
@@ -69,12 +69,17 @@ const ProfileEditor = () => {
 
     setUploading(true);
     try {
-      const publicUrl = await uploadToCloudinary(file);
+      const publicUrl = await uploadAvatar(user.uid, file);
       await setProfile(user.uid, { avatar_url: publicUrl });
       toast({ title: "Avatar updated!" });
       await refreshProfile();
     } catch (err: any) {
-      toast({ title: "Upload failed", description: err?.message, variant: "destructive" });
+      console.error("Avatar upload failed", err);
+      toast({
+        title: "Upload failed",
+        description: err?.message || "Something went wrong while uploading your avatar.",
+        variant: "destructive",
+      });
     }
     setUploading(false);
   };

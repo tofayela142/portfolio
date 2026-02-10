@@ -1,8 +1,8 @@
 import { useEffect, useState, useMemo } from "react";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
-import { FolderOpen, BookOpen, MessageSquare, User, GraduationCap, Briefcase, Code2, ExternalLink, Github, ArrowRight, Calendar, Clock, Smartphone, Cpu, Wrench, Brain, Layers } from "lucide-react";
-import { getFeaturedProjects, getProjects, getPosts, getResumeSection } from "@/lib/firestore";
+import { FolderOpen, BookOpen, MessageSquare, User, GraduationCap, Briefcase, Code2, ExternalLink, Github, ArrowRight, Calendar, Clock, Smartphone, Cpu, Wrench, Brain, Layers, UserPlus } from "lucide-react";
+import { getFeaturedProjects, getProjects, getPosts, getResumeSection, incrementPortfolioFollow, getGlobalStats } from "@/lib/firestore";
 import PortfolioLayout, { usePortfolioProfile } from "@/components/portfolio/PortfolioLayout";
 
 const iconMap: Record<string, any> = {
@@ -34,6 +34,8 @@ const PortfolioHomeContent = () => {
   const [education, setEducation] = useState<any[]>([]);
   const [experience, setExperience] = useState<any[]>([]);
   const [skillGroups, setSkillGroups] = useState<any[]>([]);
+  const [following, setFollowing] = useState(false);
+  const [portfolioCount, setPortfolioCount] = useState<number | null>(null);
 
   useEffect(() => {
     const uid = profile.id;
@@ -44,6 +46,35 @@ const PortfolioHomeContent = () => {
     getResumeSection(uid, "experience").then(setExperience);
     getResumeSection(uid, "skill_groups").then(setSkillGroups);
   }, [profile.id]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const key = `followed_portfolio_${profile.id}`;
+    setFollowing(!!localStorage.getItem(key));
+  }, [profile.id]);
+
+  useEffect(() => {
+    if (profile.username !== "Devloper") return;
+    getGlobalStats()
+      .then((stats) => setPortfolioCount(stats.portfolioCount))
+      .catch((err) => {
+        console.error("Failed to load global stats", err);
+      });
+  }, [profile.username]);
+
+  const handleFollow = async () => {
+    if (following) return;
+    try {
+      await incrementPortfolioFollow(profile.id);
+      setFollowing(true);
+      if (typeof window !== "undefined") {
+        const key = `followed_portfolio_${profile.id}`;
+        localStorage.setItem(key, "1");
+      }
+    } catch (err) {
+      console.error("Failed to increment portfolio follow count", err);
+    }
+  };
 
   const totalTech = new Set(skillGroups.flatMap(g => g.skills || [])).size;
   const categories = new Set(allProjects.map(() => "").filter(Boolean));
@@ -61,6 +92,8 @@ const PortfolioHomeContent = () => {
                 <div className="relative w-48 h-48 md:w-56 md:h-56 rounded-full bg-card border-2 border-primary/30 overflow-hidden flex items-center justify-center">
                   {profile.avatar_url ? (
                     <img src={profile.avatar_url} alt={profile.full_name || ""} className="w-full h-full object-cover" />
+                  ) : profile.username === "Devloper" ? (
+                    <img src="/Pro.png" alt={profile.full_name || ""} className="w-full h-full object-cover" />
                   ) : (
                     <User size={64} className="text-primary/40" />
                   )}
@@ -81,7 +114,7 @@ const PortfolioHomeContent = () => {
                 </span>
               </h1>
               {profile.bio && <p className="text-lg text-muted-foreground mb-8 max-w-2xl">{profile.bio}</p>}
-              <div className="flex flex-wrap gap-3">
+              <div className="flex flex-wrap gap-3 mb-4">
                 <Link to={`/u/${profile.username || ""}/projects`} className="inline-flex items-center gap-2 px-6 py-3 rounded-lg bg-primary text-primary-foreground font-medium hover:bg-primary/90 transition-colors">
                   <FolderOpen size={18} /> Projects
                 </Link>
@@ -94,6 +127,26 @@ const PortfolioHomeContent = () => {
                 <Link to={`/u/${profile.username || ""}/contact`} className="inline-flex items-center gap-2 px-6 py-3 rounded-lg glass text-foreground font-medium hover:border-primary/30 transition-all">
                   <MessageSquare size={18} /> Message Me
                 </Link>
+              </div>
+              <div className="flex flex-wrap items-center gap-4 text-sm text-muted-foreground">
+                <div className="flex items-center gap-2">
+                  <span>
+                    Followers: <span className="font-semibold text-foreground">{(profile as any).followers ?? 0}</span>
+                  </span>
+                  <button
+                    onClick={handleFollow}
+                    disabled={following}
+                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-primary/40 text-primary text-xs font-medium hover:bg-primary/10 disabled:opacity-60"
+                  >
+                    <UserPlus size={14} />
+                    {following ? "Following" : "Follow"}
+                  </button>
+                </div>
+                {portfolioCount !== null && (
+                  <span className="text-xs text-muted-foreground/80">
+                    {portfolioCount} creators have already built portfolios with this app.
+                  </span>
+                )}
               </div>
             </motion.div>
           </div>

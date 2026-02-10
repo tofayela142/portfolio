@@ -15,6 +15,7 @@ export interface PortfolioProfile {
   github_url: string | null;
   linkedin_url: string | null;
   email_public: string | null;
+  followers?: number | null;
 }
 
 const PortfolioContext = createContext<PortfolioProfile | null>(null);
@@ -78,19 +79,36 @@ const PortfolioLayout = ({ children }: PortfolioLayoutProps) => {
         if (data) {
           const p = { ...data, username: data.username ?? username } as PortfolioProfile;
           setProfile(p);
-          document.title = [p.full_name || p.username, p.headline].filter(Boolean).join(" | ") || "Portfolio";
-          getTheme(data.id).then((themeData) => {
-            if (themeData) {
-              setTheme({
-                primary_color: themeData.primary_color || "#00d4ff",
-                mode: themeData.mode || "dark",
-                font_preset: themeData.font_preset || "default",
-                button_style: themeData.button_style || "rounded",
-                gradient_enabled: themeData.gradient_enabled || false,
-              });
+
+          // SEO: dynamic title and meta description
+          const titleBase = p.full_name || p.username;
+          document.title = titleBase ? `${titleBase}'s Portfolio` : "Portfolio";
+
+          const description = (p.headline || p.bio || `${titleBase}'s personal developer portfolio`).toString();
+          if (typeof document !== "undefined") {
+            let meta = document.querySelector('meta[name="description"]') as HTMLMetaElement | null;
+            if (!meta) {
+              meta = document.createElement("meta");
+              meta.name = "description";
+              document.head.appendChild(meta);
             }
-            setLoading(false);
-          }).catch(() => setLoading(false));
+            meta.content = description;
+          }
+
+          getTheme(data.id)
+            .then((themeData) => {
+              if (themeData) {
+                setTheme({
+                  primary_color: themeData.primary_color || "#00d4ff",
+                  mode: themeData.mode || "dark",
+                  font_preset: themeData.font_preset || "default",
+                  button_style: themeData.button_style || "rounded",
+                  gradient_enabled: themeData.gradient_enabled || false,
+                });
+              }
+              setLoading(false);
+            })
+            .catch(() => setLoading(false));
         } else {
           setNotFound(true);
           setLoading(false);
@@ -153,9 +171,11 @@ const PortfolioLayout = ({ children }: PortfolioLayoutProps) => {
         <nav className="fixed top-0 left-0 right-0 z-50 glass">
           <div className="max-w-6xl mx-auto flex items-center justify-between h-16 px-4">
             <Link to={`/u/${username}`} className="flex items-center gap-2">
-              {profile.avatar_url && (
+              {profile.avatar_url ? (
                 <img src={profile.avatar_url} alt="" className="w-8 h-8 rounded-full object-cover" />
-              )}
+              ) : profile.username === "Devloper" ? (
+                <img src="/Pro.png" alt="" className="w-8 h-8 rounded-full object-cover" />
+              ) : null}
               <span className="text-lg font-heading font-bold text-foreground">
                 {profile.full_name || username}
               </span>

@@ -3,24 +3,53 @@ import AdminLayout from "@/components/admin/AdminLayout";
 import { useAuth } from "@/contexts/AuthContext";
 import { getMessages, toggleMessageRead, deleteMessage } from "@/lib/firestore";
 import { Trash2, Mail, MailOpen } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
 
 const Inbox = () => {
   const { user } = useAuth();
+  const { toast } = useToast();
   const [messages, setMessages] = useState<any[]>([]);
 
   useEffect(() => {
     if (!user) return;
-    getMessages(user.uid).then(setMessages);
-  }, [user]);
+    getMessages(user.uid)
+      .then(setMessages)
+      .catch((err: any) => {
+        console.error("Failed to load inbox messages", err);
+        toast({
+          title: "Failed to load messages",
+          description: err?.message || "Please check your connection or Firestore rules.",
+          variant: "destructive",
+        });
+      });
+  }, [user, toast]);
 
   const toggleRead = async (id: string, read: boolean) => {
-    await toggleMessageRead(id, read);
-    setMessages((prev) => prev.map((m) => (m.id === id ? { ...m, read: !read } : m)));
+    try {
+      await toggleMessageRead(id, read);
+      setMessages((prev) => prev.map((m) => (m.id === id ? { ...m, read: !read } : m)));
+    } catch (err: any) {
+      console.error("Failed to toggle message read state", err);
+      toast({
+        title: "Update failed",
+        description: err?.message || "Could not update message status.",
+        variant: "destructive",
+      });
+    }
   };
 
   const handleDelete = async (id: string) => {
-    await deleteMessage(id);
-    setMessages((prev) => prev.filter((m) => m.id !== id));
+    try {
+      await deleteMessage(id);
+      setMessages((prev) => prev.filter((m) => m.id !== id));
+    } catch (err: any) {
+      console.error("Failed to delete message", err);
+      toast({
+        title: "Delete failed",
+        description: err?.message || "Could not delete message.",
+        variant: "destructive",
+      });
+    }
   };
 
   return (

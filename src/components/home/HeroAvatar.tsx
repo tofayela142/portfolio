@@ -3,7 +3,7 @@ import { motion } from "framer-motion";
 import { User, Camera } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { getFirstProfile, setProfile } from "@/lib/firestore";
-import { uploadToCloudinary } from "@/lib/cloudinary";
+import { uploadAvatar } from "@/lib/storage";
 import { useToast } from "@/hooks/use-toast";
 
 const HeroAvatar = () => {
@@ -35,7 +35,7 @@ const HeroAvatar = () => {
 
     setUploading(true);
     try {
-      const publicUrl = await uploadToCloudinary(file);
+      const publicUrl = await uploadAvatar(user.uid, file);
       await setProfile(user.uid, { avatar_url: publicUrl });
       setAvatarUrl(publicUrl);
       toast({ title: "Photo updated!", description: "Your profile photo has been uploaded." });

@@ -12,12 +12,14 @@ import {
   orderBy,
   limit,
   writeBatch,
+  increment,
   type DocumentData,
 } from "firebase/firestore";
 import { db } from "./firebase";
 
 const PROFILES = "profiles";
 const MESSAGES = "messages";
+const STATS = "stats";
 
 // Profile: stored by userId. Query by username for public view.
 export interface ProfileData {
@@ -65,6 +67,9 @@ export async function setProfile(userId: string, data: Partial<ProfileData>): Pr
     await updateDoc(ref, payload);
   } else {
     await setDoc(ref, { user_id: userId, created_at: new Date().toISOString(), ...payload });
+    // Increment global portfolio count for first-time profile creation
+    const statsRef = doc(db, STATS, "global");
+    await setDoc(statsRef, { portfolioCount: increment(1) }, { merge: true });
   }
 }
 
@@ -322,17 +327,57 @@ export async function deleteMessage(messageId: string): Promise<void> {
 }
 
 // Dashboard counts
-export async function getDashboardCounts(userId: string): Promise<{ projects: number; posts: number; messages: number; comments: number }> {
-  const [projectsSnap, postsSnap, messagesSnap, allComments] = await Promise.all([
+export async function getDashboardCounts(userId: string): Promise<{
+  projects: number;
+  posts: number;
+  messages: number;
+  comments: number;
+  postViews: number;
+  followers: number;
+}> {
+  const [projectsSnap, postsSnap, messagesSnap, allComments, profileSnap] = await Promise.all([
     getDocs(collection(db, PROFILES, userId, "projects")),
     getDocs(collection(db, PROFILES, userId, "posts")),
     getDocs(query(collection(db, MESSAGES), where("user_id", "==", userId))),
     getAllCommentsForUser(userId),
+    getDoc(doc(db, PROFILES, userId)),
   ]);
+
+  const postViews = postsSnap.docs.reduce((sum, d) => {
+    const data = d.data();
+    return sum + (typeof data.views === "number" ? data.views : 0);
+  }, 0);
+
+  const followers = (() => {
+    const data = profileSnap.data();
+    return data && typeof data.followers === "number" ? data.followers : 0;
+  })();
+
   return {
     projects: projectsSnap.size,
     posts: postsSnap.size,
     messages: messagesSnap.size,
     comments: allComments.length,
+    postViews,
+    followers,
   };
+}
+
+// Analytics
+export async function incrementPostView(userId: string, postId: string): Promise<void> {
+  const ref = doc(db, PROFILES, userId, "posts", postId);
+  await updateDoc(ref, { views: increment(1) });
+}
+
+export async function incrementPortfolioFollow(userId: string): Promise<void> {
+  const ref = doc(db, PROFILES, userId);
+  await updateDoc(ref, { followers: increment(1) });
+}
+
+export async function getGlobalStats(): Promise<{ portfolioCount: number }> {
+  const ref = doc(db, STATS, "global");
+  const snap = await getDoc(ref);
+  const data = snap.data() || {};
+  const portfolioCount = typeof data.portfolioCount === "number" ? data.portfolioCount : 0;
+  return { portfolioCount };
 }

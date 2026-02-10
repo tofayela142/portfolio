@@ -29,6 +29,11 @@ const stats = [
 const Index = () => {
   const featuredProjects = projects.filter((p) => p.featured);
 
+  // Ensure a sensible demo title for SEO
+  if (typeof document !== "undefined") {
+    document.title = "Devloper's Portfolio";
+  }
+
   return (
     <Layout>
       {/* Hero Section */}
