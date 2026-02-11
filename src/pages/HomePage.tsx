@@ -191,7 +191,7 @@ const HomePage = () => {
                   <div className="absolute -inset-3 rounded-full bg-gradient-to-tr from-primary via-accent to-primary opacity-30 blur-xl animate-pulse" />
                   <div className="absolute -inset-1.5 rounded-full bg-gradient-to-tr from-primary via-accent to-primary" style={{ animation: "spin 8s linear infinite" }} />
                   <div className="relative w-48 h-48 md:w-56 md:h-56 rounded-full bg-card border-2 border-primary/30 overflow-hidden flex items-center justify-center">
-                    <img src="/Pro.png" alt={profile.full_name || ""} className="w-full h-full object-cover" />
+                    <img src="/Pro.png" alt={displayProfile.full_name || ""} className="w-full h-full object-cover" />
                   </div>
                 </div>
               </motion.div>
