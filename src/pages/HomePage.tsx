@@ -46,14 +46,6 @@ const iconMap: Record<string, React.ComponentType<{ size?: number; className?: s
   default: Code2,
 };
 
-const getGroupIcon = (name: string) => {
-  const lower = name.toLowerCase();
-  for (const key of Object.keys(iconMap)) {
-    if (lower.includes(key)) return iconMap[key];
-  }
-  return iconMap.default;
-};
-
 const HomePage = () => {
   const [profile, setProfile] = useState<any>(null);
   const [projects, setProjects] = useState<any[]>([]);
@@ -334,27 +326,17 @@ const HomePage = () => {
                 <span className="inline-block px-3 py-1 text-xs font-semibold tracking-wider uppercase rounded-full bg-primary/10 text-primary border border-primary/20 mb-3">Tech Stack</span>
                 <h2 className="text-2xl font-heading font-bold text-foreground">Skills & Technologies</h2>
               </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
-                {skillGroups.slice(0, 3).map((group: any) => {
-                  const IconComp = getGroupIcon(group.group_name || "");
-                  return (
-                    <div key={group.id} className="glass rounded-xl p-6 border border-border/50">
-                      <div className="flex items-center gap-3 mb-4">
-                        <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center">
-                          <IconComp size={20} className="text-primary" />
-                        </div>
-                        <h4 className="font-heading font-semibold text-foreground">{group.group_name}</h4>
-                      </div>
-                      <div className="flex flex-wrap gap-2">
-                        {(group.skills || []).slice(0, 5).map((skill: string) => (
-                          <span key={skill} className="px-3 py-1 text-xs rounded-lg border border-border/50 text-muted-foreground bg-secondary/50">
-                            {skill}
-                          </span>
-                        ))}
-                      </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                {skillGroups.map((group: any) => (
+                  <div key={group.id} className="p-4 rounded-lg bg-secondary">
+                    <h4 className="font-medium text-foreground mb-2">{group.group_name}</h4>
+                    <div className="flex flex-wrap gap-1.5">
+                      {(group.skills || []).map((skill: string) => (
+                        <span key={skill} className="px-2 py-0.5 text-xs rounded bg-primary/10 text-primary">{skill}</span>
+                      ))}
                     </div>
-                  );
-                })}
+                  </div>
+                ))}
               </div>
               <div className="text-center mt-6">
                 <Link to={`/u/${displayProfile.username || DEMO_USERNAME}/about`} className="inline-flex items-center gap-2 text-primary hover:underline text-sm font-medium">
