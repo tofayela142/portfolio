@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import AdminLayout from "@/components/admin/AdminLayout";
 import { useAuth } from "@/contexts/AuthContext";
 import { getProjects, addProject, updateProject, deleteProject } from "@/lib/firestore";
+import { formatCategory } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
 import { Plus, Trash2, Save, Star, Eye, EyeOff, ExternalLink } from "lucide-react";
 
@@ -95,15 +96,22 @@ const ProjectsManager = () => {
               </div>
               <div>
                 <label className="block text-sm font-medium text-foreground mb-1.5">Category</label>
-                <select value={editing.category} onChange={(e) => setEditing({ ...editing, category: e.target.value })} className={inputClass}>
+                <select value={editing.category?.startsWith("custom:") ? "others" : editing.category} onChange={(e) => setEditing({ ...editing, category: e.target.value })} className={inputClass}>
                   <option value="android">Android</option>
                   <option value="iot">IoT</option>
                   <option value="ml">Machine Learning</option>
                   <option value="research">Research</option>
                   <option value="web">Web</option>
+                  <option value="others">Others</option>
                 </select>
               </div>
             </div>
+            {editing.category === "others" && (
+              <div>
+                <label className="block text-sm font-medium text-foreground mb-1.5">Custom Category</label>
+                <input value={editing.category.startsWith("custom:") ? editing.category.slice(7) : ""} onChange={(e) => setEditing({ ...editing, category: `custom:${e.target.value}` })} className={inputClass} placeholder="Enter custom category name" />
+              </div>
+            )}
             <div>
               <label className="block text-sm font-medium text-foreground mb-1.5">Short Description</label>
               <textarea value={editing.description} onChange={(e) => setEditing({ ...editing, description: e.target.value })} className={`${inputClass} resize-none`} rows={2} />
@@ -164,7 +172,7 @@ const ProjectsManager = () => {
                 {project.featured && <Star size={14} className="text-yellow-500 fill-yellow-500 flex-shrink-0" />}
               </div>
               <div className="flex items-center gap-2">
-                <span className="px-2 py-0.5 text-xs rounded bg-secondary text-muted-foreground">{project.category}</span>
+                <span className="px-2 py-0.5 text-xs rounded bg-secondary text-muted-foreground">{formatCategory(project.category)}</span>
                 <span className={`px-2 py-0.5 text-xs rounded ${project.status === "published" ? "bg-green-500/10 text-green-400" : "bg-yellow-500/10 text-yellow-400"}`}>
                   {project.status}
                 </span>

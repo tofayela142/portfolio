@@ -220,6 +220,31 @@ export async function getFeaturedProjects(userId: string, count: number): Promis
     .map((d) => ({ id: d.id, ...d.data() }));
 }
 
+/** Get recent projects (latest published, max count) - for portfolio homepage */
+export async function getRecentProjects(userId: string, count: number = 4): Promise<any[]> {
+  try {
+    // Try ordering by updated_at first (most recently modified)
+    const q = query(
+      sub(userId).projects(),
+      where("status", "==", "published"),
+      orderBy("updated_at", "desc"),
+      limit(count)
+    );
+    const snap = await getDocs(q);
+    return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+  } catch {
+    // Fallback to created_at if updated_at not indexed
+    const q2 = query(
+      sub(userId).projects(),
+      where("status", "==", "published"),
+      orderBy("created_at", "desc"),
+      limit(count)
+    );
+    const snap = await getDocs(q2);
+    return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+  }
+}
+
 export async function getProject(userId: string, projectId: string): Promise<any | null> {
   const ref = doc(db, PROFILES, userId, "projects", projectId);
   const snap = await getDoc(ref);

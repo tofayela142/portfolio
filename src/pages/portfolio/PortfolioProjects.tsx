@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { getProjects } from "@/lib/firestore";
+import { formatCategory } from "@/lib/utils";
 import PortfolioLayout, { usePortfolioProfile } from "@/components/portfolio/PortfolioLayout";
 import { ExternalLink, Github } from "lucide-react";
 
@@ -30,7 +31,7 @@ const PortfolioProjectsContent = () => {
                 activeCategory === cat ? "bg-primary text-primary-foreground" : "glass text-muted-foreground hover:text-foreground"
               }`}
             >
-              {cat}
+              {formatCategory(cat)}
             </button>
           ))}
         </div>
@@ -40,7 +41,7 @@ const PortfolioProjectsContent = () => {
             <motion.div key={project.id} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.1 }}
               className="glass rounded-xl p-6 hover:border-primary/30 transition-all"
             >
-              <span className="px-2 py-0.5 text-xs rounded bg-primary/10 text-primary">{project.category}</span>
+              <span className="px-2 py-0.5 text-xs rounded bg-primary/10 text-primary">{formatCategory(project.category)}</span>
               <h3 className="text-xl font-heading font-semibold text-foreground mt-3 mb-2">{project.title}</h3>
               <p className="text-sm text-muted-foreground mb-4">{project.description}</p>
               <div className="flex flex-wrap gap-1.5 mb-4">

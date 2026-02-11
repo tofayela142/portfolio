@@ -260,19 +260,19 @@ const Dashboard = () => {
         </section>
       )}
 
-      {/* Domain & deployment */}
+      {/* Portfolio Link */}
       <div className="mt-12 glass rounded-xl p-6 border border-border/50">
         <h3 className="text-lg font-heading font-semibold text-foreground mb-3 flex items-center gap-2">
           <Globe size={20} className="text-primary" />
-          Domain & deployment
+          Portfolio Link
         </h3>
         <p className="text-sm text-muted-foreground mb-4">
-          Your app is deployed on Netlify. Use the links below and Netlify’s domain settings to point a custom domain to this portfolio.
+          All profile updates made from your dashboard (projects, blog posts, profile image, etc.) will automatically reflect on this page.
         </p>
         {portfolioUrl ? (
           <div className="space-y-3">
             <div>
-              <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-1">Portfolio URL</p>
+              <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-1">Your Portfolio URL</p>
               <a
                 href={portfolioUrl}
                 target="_blank"
@@ -284,15 +284,15 @@ const Dashboard = () => {
               </a>
             </div>
             <div className="pt-2 border-t border-border/50">
-              <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-1">Custom domain</p>
+              <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-1">About Your Link</p>
               <p className="text-sm text-muted-foreground">
-                In the <strong>Netlify Dashboard</strong>: go to <strong>Site configuration → Domain management → Domains</strong>. Add your custom domain (e.g. www.yoursite.com) and follow the DNS instructions. Netlify will then serve your portfolio and all routes (including <code className="px-1 py-0.5 rounded bg-secondary text-xs">/u/{profile?.username}</code>) on that domain.
+                Your portfolio is accessible at <code className="px-1 py-0.5 rounded bg-secondary text-xs">/u/{profile?.username}</code>. This URL is permanently linked to your profile and all your published content (projects, blog posts, education, experience, and skills) appears automatically on your portfolio page.
               </p>
             </div>
           </div>
         ) : (
           <p className="text-sm text-muted-foreground">
-            Set a <strong>username</strong> in <Link to="/admin/profile" className="text-primary hover:underline">Profile</Link> to get your portfolio URL. Then configure a custom domain in Netlify → Domain management.
+            Set a <strong>username</strong> in <Link to="/admin/profile" className="text-primary hover:underline">Profile</Link> to get your unique portfolio link.
           </p>
         )}
       </div>

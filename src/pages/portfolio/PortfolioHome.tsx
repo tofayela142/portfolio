@@ -280,20 +280,29 @@ const PortfolioHomeContent = () => {
                     <div className="w-9 h-9 rounded-lg bg-primary/10 flex items-center justify-center shrink-0 mt-0.5">
                       <GraduationCap size={18} className="text-primary" />
                     </div>
-                    <div className="min-w-0">
+                    <div className="min-w-0 flex-1">
+                      {/* Line 1: Degree Title (Bold) */}
                       <h3 className="font-heading font-semibold text-foreground text-sm leading-snug">{edu.degree}</h3>
+                      
+                      {/* Line 2: University Name */}
                       <p className="text-primary text-xs mt-0.5">{edu.institution}</p>
-                      {(edu.fieldOfStudy || edu.field_of_study) && <p className="text-xs text-muted-foreground">{edu.fieldOfStudy || edu.field_of_study}</p>}
-                      {edu.description && <p className="text-xs text-muted-foreground mt-1">{edu.description}</p>}
-                      {edu.cgpa && <p className="text-xs text-muted-foreground">CGPA: {edu.cgpa.toFixed(2)}</p>}
-                      {edu.others && <p className="text-xs text-muted-foreground">{edu.others}</p>}
+                      
+                      {/* Line 3: Start Year – End Year */}
                       {(edu.startYear || edu.start_date) && (
-                        <p className="text-xs text-muted-foreground/60 mt-1">
+                        <p className="text-xs text-muted-foreground/70 mt-1">
                           {edu.startYear || (edu.start_date && new Date(edu.start_date).getFullYear())}
                           {(edu.startYear && edu.endYear) && " – "}
                           {edu.endYear || (edu.end_date && new Date(edu.end_date).getFullYear()) || (edu.startYear ? "Present" : "")}
                         </p>
                       )}
+                      
+                      {/* Line 4: CGPA (if exists) */}
+                      {edu.cgpa && <p className="text-xs text-muted-foreground mt-1">CGPA: {edu.cgpa.toFixed(2)}</p>}
+                      
+                      {/* Line 5: Other information (if exists) */}
+                      {edu.others && <p className="text-xs text-muted-foreground">{edu.others}</p>}
+                      {(edu.fieldOfStudy || edu.field_of_study) && !edu.others && <p className="text-xs text-muted-foreground">{edu.fieldOfStudy || edu.field_of_study}</p>}
+                      {edu.description && !edu.others && <p className="text-xs text-muted-foreground mt-1">{edu.description}</p>}
                     </div>
                   </div>
                 </motion.div>
@@ -320,17 +329,24 @@ const PortfolioHomeContent = () => {
                     <div className="w-9 h-9 rounded-lg bg-primary/10 flex items-center justify-center shrink-0 mt-0.5">
                       <Briefcase size={18} className="text-primary" />
                     </div>
-                    <div className="min-w-0">
+                    <div className="min-w-0 flex-1">
+                      {/* Line 1: Position Title (Bold) */}
                       <h3 className="font-heading font-semibold text-foreground text-sm leading-snug">{exp.position}</h3>
-                      <p className="text-primary text-xs">{exp.company}{exp.location && ` • ${exp.location}`}</p>
-                      {exp.description && <p className="text-xs text-muted-foreground mt-1">{exp.description}</p>}
+                      
+                      {/* Line 2: Organization Name */}
+                      <p className="text-primary text-xs mt-0.5">{exp.company}{exp.location && ` • ${exp.location}`}</p>
+                      
+                      {/* Line 3: Start Date – End Date */}
                       {(exp.start_date || exp.end_date) && (
-                        <p className="text-xs text-muted-foreground/60 mt-1">
+                        <p className="text-xs text-muted-foreground/70 mt-1">
                           {exp.start_date && new Date(exp.start_date).toLocaleDateString("en", { month: "short", year: "numeric" })}
                           {" – "}
                           {exp.is_current ? "Present" : exp.end_date ? new Date(exp.end_date).toLocaleDateString("en", { month: "short", year: "numeric" }) : ""}
                         </p>
                       )}
+                      
+                      {/* Line 4: Description */}
+                      {exp.description && <p className="text-xs text-muted-foreground mt-1">{exp.description}</p>}
                     </div>
                   </div>
                 </motion.div>
