@@ -216,7 +216,7 @@ const PortfolioHomeContent = () => {
       {/* Stats Cards */}
       <section className="section-padding">
         <div className="container-narrow">
-          <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-2">
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-6">
             {(() => {
               const currentYear = new Date().getFullYear();
               let graduatingValue = "—";
@@ -246,10 +246,10 @@ const PortfolioHomeContent = () => {
               ];
             })().map((stat, i) => (
               <motion.div key={i} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.1 }}
-                className="glass rounded-xl p-6 text-center border border-border/50 hover:border-primary/30 transition-all"
+                className="glass rounded-xl p-8 text-center border border-border/50 hover:border-primary/30 transition-all"
               >
-                <p className="text-4xl font-heading font-bold text-primary">{stat.value}</p>
-                <p className="text-sm text-muted-foreground mt-2">{stat.label}</p>
+                <p className="text-5xl md:text-6xl font-heading font-bold text-primary">{stat.value}</p>
+                <p className="text-base text-muted-foreground mt-3">{stat.label}</p>
               </motion.div>
             ))}
           </div>
