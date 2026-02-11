@@ -28,6 +28,7 @@ export const usePortfolioProfile = () => {
 
 interface PortfolioLayoutProps {
   children: ReactNode;
+  forceUsername?: string;
 }
 
 const fontPresetMap: Record<string, { heading: string; body: string; import: string }> = {
@@ -64,8 +65,9 @@ interface ThemeSettings {
   gradient_enabled: boolean;
 }
 
-const PortfolioLayout = ({ children }: PortfolioLayoutProps) => {
-  const { username } = useParams<{ username: string }>();
+const PortfolioLayout = ({ children, forceUsername }: PortfolioLayoutProps) => {
+  const { username: paramUsername } = useParams<{ username: string }>();
+  const username = forceUsername || paramUsername;
   const [profile, setProfile] = useState<PortfolioProfile | null>(null);
   const [theme, setTheme] = useState<ThemeSettings | null>(null);
   const [loading, setLoading] = useState(true);
@@ -171,11 +173,11 @@ const PortfolioLayout = ({ children }: PortfolioLayoutProps) => {
         <nav className="fixed top-0 left-0 right-0 z-50 glass">
           <div className="max-w-6xl mx-auto flex items-center justify-between h-16 px-4">
             <Link to={`/u/${username}`} className="flex items-center gap-2">
-              {isDemoUsername(username) ? (
-                <img src="/Pro.png" alt="" className="w-8 h-8 rounded-full object-cover" />
-              ) : profile.avatar_url ? (
+              {profile.avatar_url ? (
                 <img src={profile.avatar_url} alt="" className="w-8 h-8 rounded-full object-cover" />
-              ) : null}
+              ) : (
+                <img src="/Pro.png" alt="" className="w-8 h-8 rounded-full object-cover" />
+              )}
               <span className="text-lg font-heading font-bold text-foreground">
                 {profile.full_name || username}
               </span>
