@@ -248,9 +248,11 @@ export async function deleteProject(userId: string, projectId: string): Promise<
 export async function getPosts(userId: string, onlyPublished = false): Promise<any[]> {
   const coll = sub(userId).posts();
   const snap = onlyPublished
-    ? await getDocs(query(coll, where("published", "==", true), orderBy("created_at", "desc")))
+    ? await getDocs(query(coll, orderBy("created_at", "desc")))
     : await getDocs(query(coll, orderBy("created_at", "desc")));
-  return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+  const docs = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+  // Filter published on client-side to avoid requiring composite index
+  return onlyPublished ? docs.filter((d) => d.published === true) : docs;
 }
 
 export async function getPostBySlug(userId: string, slug: string): Promise<any | null> {
@@ -290,11 +292,13 @@ export async function deletePost(userId: string, postId: string): Promise<void> 
 export async function getComments(userId: string, postId: string): Promise<any[]> {
   const q = query(
     sub(userId).postComments(postId),
-    where("approved", "==", true),
     orderBy("created_at", "asc")
   );
   const snap = await getDocs(q);
-  return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+  // Filter approved on client-side to avoid requiring composite index
+  return snap.docs
+    .filter((d) => d.data().approved === true)
+    .map((d) => ({ id: d.id, ...d.data() }));
 }
 
 export async function addComment(userId: string, postId: string, data: { author_name: string; comment_text: string }): Promise<void> {
