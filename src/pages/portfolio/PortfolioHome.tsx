@@ -225,7 +225,7 @@ const PortfolioHomeContent = () => {
       {/* Stats Cards */}
       <section className="py-8 px-4 md:px-6">
         <div className="container-narrow">
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-6">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
             {(() => {
               const currentYear = new Date().getFullYear();
               let graduatingValue = "—";
@@ -250,8 +250,6 @@ const PortfolioHomeContent = () => {
                 { value: `${totalTech}+`, label: "Technologies" },
                 { value: `${skillGroups.length}+`, label: "Skill Areas" },
                 { value: graduatingValue, label: graduatingLabel },
-                ...(isDemoUsername(profile.username) && visits !== null ? [{ value: visits.toLocaleString(), label: "Total Site Visits" }] : []),
-                ...(isDemoUsername(profile.username) && portfoliosCreated !== null ? [{ value: portfoliosCreated.toLocaleString(), label: "Portfolios Created" }] : []),
               ];
             })().map((stat, i) => (
               <motion.div key={i} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.1 }}
