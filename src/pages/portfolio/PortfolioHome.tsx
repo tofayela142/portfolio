@@ -1,6 +1,7 @@
 import { useEffect, useState, useMemo } from "react";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
+import { useQueryClient } from "@tanstack/react-query";
 import { FolderOpen, BookOpen, MessageSquare, User, GraduationCap, Briefcase, Code2, ExternalLink, Github, ArrowRight, Calendar, Clock, Smartphone, Cpu, Wrench, Brain, Layers, UserPlus, Linkedin, Facebook } from "lucide-react";
 import { getFeaturedProjects, getProjects, getPosts, getResumeSection, incrementPortfolioFollow, getGlobalStats, incrementSiteVisit, isDemoUsername, DEMO_SOCIAL_LINKS } from "@/lib/firestore";
 import PortfolioLayout, { usePortfolioProfile } from "@/components/portfolio/PortfolioLayout";
@@ -28,6 +29,7 @@ const getGroupIcon = (name: string) => {
 
 const PortfolioHomeContent = () => {
   const profile = usePortfolioProfile();
+  const queryClient = useQueryClient();
   const [projects, setProjects] = useState<any[]>([]);
   const [allProjects, setAllProjects] = useState<any[]>([]);
   const [posts, setPosts] = useState<any[]>([]);
@@ -37,6 +39,7 @@ const PortfolioHomeContent = () => {
   const [following, setFollowing] = useState(false);
   const [portfoliosCreated, setPortfoliosCreated] = useState<number | null>(null);
   const [visits, setVisits] = useState<number | null>(null);
+  const [refetchTrigger, setRefetchTrigger] = useState(0);
 
   useEffect(() => {
     const uid = profile.id;
@@ -46,7 +49,26 @@ const PortfolioHomeContent = () => {
     getResumeSection(uid, "education").then(setEducation);
     getResumeSection(uid, "experience").then(setExperience);
     getResumeSection(uid, "skill_groups").then(setSkillGroups);
-  }, [profile.id]);
+  }, [profile.id, refetchTrigger]);
+
+  // Refetch data periodically (useful after returning from admin dashboard)
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setRefetchTrigger(prev => prev + 1);
+    }, 3000); // Refetch every 3 seconds for real-time updates
+    return () => clearInterval(interval);
+  }, []);
+
+  // Also refetch when page becomes visible (user switches tabs back)
+  useEffect(() => {
+    const handleVisibilityChange = () => {
+      if (!document.hidden) {
+        setRefetchTrigger(prev => prev + 1);
+      }
+    };
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    return () => document.removeEventListener("visibilitychange", handleVisibilityChange);
+  }, []);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -224,10 +246,10 @@ const PortfolioHomeContent = () => {
               ];
             })().map((stat, i) => (
               <motion.div key={i} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.1 }}
-                className="glass rounded-xl p-4 text-center border border-border/50 hover:border-primary/30 transition-all"
+                className="glass rounded-xl p-6 text-center border border-border/50 hover:border-primary/30 transition-all"
               >
-                <p className="text-3xl font-heading font-bold text-primary">{stat.value}</p>
-                <p className="text-sm text-muted-foreground mt-1">{stat.label}</p>
+                <p className="text-4xl font-heading font-bold text-primary">{stat.value}</p>
+                <p className="text-sm text-muted-foreground mt-2">{stat.label}</p>
               </motion.div>
             ))}
           </div>
