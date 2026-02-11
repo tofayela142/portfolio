@@ -120,31 +120,25 @@ const ProfileEditor = () => {
         <div className="flex items-center gap-6">
           <div className="relative group">
             <div className="w-24 h-24 rounded-full bg-card border-2 border-primary/30 overflow-hidden flex items-center justify-center">
-              {isDemoUsername(profile?.username) ? (
-                <img src="/Pro.png" alt="Avatar" className="w-full h-full object-cover" />
-              ) : profile?.avatar_url ? (
+              {profile?.avatar_url ? (
                 <img src={profile.avatar_url} alt="Avatar" className="w-full h-full object-cover" />
               ) : (
-                <User size={36} className="text-muted-foreground" />
+                <img src="/Pro.png" alt="Avatar" className="w-full h-full object-cover" />
               )}
             </div>
-            {!isDemoUsername(profile?.username) && (
-              <>
-                <input ref={fileInputRef} type="file" accept="image/*" onChange={handleAvatarUpload} className="hidden" />
-                <button
-                  onClick={() => fileInputRef.current?.click()}
-                  disabled={uploading}
-                  className="absolute inset-0 rounded-full bg-background/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center"
-                >
-                  <Camera size={20} className="text-primary" />
-                </button>
-              </>
-            )}
+            <input ref={fileInputRef} type="file" accept="image/*" onChange={handleAvatarUpload} className="hidden" />
+            <button
+              onClick={() => fileInputRef.current?.click()}
+              disabled={uploading}
+              className="absolute inset-0 rounded-full bg-background/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center"
+            >
+              <Camera size={20} className="text-primary" />
+            </button>
           </div>
           <div>
             <h3 className="font-heading font-semibold text-foreground">Profile Photo</h3>
             <p className="text-xs text-muted-foreground">
-              {isDemoUsername(profile?.username) ? "Demo profile (fixed)" : uploading ? "Uploading..." : "Click to change"}
+              {uploading ? "Uploading..." : "Click to change"}
             </p>
           </div>
         </div>
