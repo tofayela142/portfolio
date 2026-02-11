@@ -209,12 +209,15 @@ export async function getFeaturedProjects(userId: string, count: number): Promis
   const q = query(
     sub(userId).projects(),
     where("status", "==", "published"),
-    where("featured", "==", true),
     orderBy("created_at", "desc"),
-    limit(count)
+    limit(count * 2) // Fetch extra to account for filtering
   );
   const snap = await getDocs(q);
-  return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+  // Filter for featured projects on client-side
+  return snap.docs
+    .filter((d) => d.data().featured === true)
+    .slice(0, count)
+    .map((d) => ({ id: d.id, ...d.data() }));
 }
 
 export async function getProject(userId: string, projectId: string): Promise<any | null> {
