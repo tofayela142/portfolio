@@ -34,7 +34,7 @@ const ResumeManager = () => {
     let newItem: any = { user_id: user.uid, sort_order: data[activeTab].length };
 
     switch (activeTab) {
-      case "education": newItem = { ...newItem, institution: "", degree: "", field_of_study: "" }; break;
+      case "education": newItem = { ...newItem, institution: "", degree: "", fieldOfStudy: "", startYear: new Date().getFullYear(), endYear: new Date().getFullYear(), cgpa: null, others: "" }; break;
       case "experience": newItem = { ...newItem, company: "", position: "", location: "" }; break;
       case "skill_groups": newItem = { ...newItem, group_name: "", skills: [] }; break;
       case "languages": newItem = { ...newItem, language_name: "", proficiency: "intermediate" }; break;
@@ -83,10 +83,18 @@ const ResumeManager = () => {
     switch (activeTab) {
       case "education":
         return (
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <input value={item.institution} onChange={(e) => updateItem(item.id, "institution", e.target.value)} className={inputClass} placeholder="Institution" />
-            <input value={item.degree} onChange={(e) => updateItem(item.id, "degree", e.target.value)} className={inputClass} placeholder="Degree" />
-            <input value={item.field_of_study || ""} onChange={(e) => updateItem(item.id, "field_of_study", e.target.value)} className={inputClass} placeholder="Field of Study" />
+          <div className="space-y-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <input value={item.institution} onChange={(e) => updateItem(item.id, "institution", e.target.value)} className={inputClass} placeholder="Institution" />
+              <input value={item.degree} onChange={(e) => updateItem(item.id, "degree", e.target.value)} className={inputClass} placeholder="Degree (e.g. BSc, MSc)" />
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
+              <input value={item.fieldOfStudy || ""} onChange={(e) => updateItem(item.id, "fieldOfStudy", e.target.value)} className={inputClass} placeholder="Field of Study (required)" />
+              <input type="number" value={item.startYear || ""} onChange={(e) => updateItem(item.id, "startYear", e.target.value ? parseInt(e.target.value) : "")} className={inputClass} placeholder="Start Year" />
+              <input type="number" value={item.endYear || ""} onChange={(e) => updateItem(item.id, "endYear", e.target.value ? parseInt(e.target.value) : "")} className={inputClass} placeholder="End Year" />
+              <input type="number" step="0.01" value={item.cgpa || ""} onChange={(e) => updateItem(item.id, "cgpa", e.target.value ? parseFloat(e.target.value) : null)} className={inputClass} placeholder="CGPA (optional)" />
+            </div>
+            <input value={item.others || ""} onChange={(e) => updateItem(item.id, "others", e.target.value)} className={inputClass} placeholder="Additional Info (optional)" />
           </div>
         );
       case "experience":

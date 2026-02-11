@@ -44,17 +44,19 @@ const PortfolioAboutContent = () => {
                       <div>
                         <h3 className="font-heading font-semibold text-foreground">{edu.degree}</h3>
                         <p className="text-primary text-sm">{edu.institution}</p>
-                        {edu.fieldOfStudy && <p className="text-sm text-muted-foreground">Qualification: {edu.fieldOfStudy}</p>}
-                        {edu.field_of_study && <p className="text-sm text-muted-foreground">{edu.field_of_study}</p>}
+                        {(edu.fieldOfStudy || edu.field_of_study) && <p className="text-sm text-muted-foreground">{edu.fieldOfStudy || edu.field_of_study}</p>}
                       </div>
                       <div className="text-right text-sm text-muted-foreground">
                         {edu.startYear && edu.endYear && (
                           <p>{edu.startYear} - {edu.endYear}</p>
                         )}
+                        {edu.start_date && edu.end_date && (
+                          <p>{new Date(edu.start_date).getFullYear()} - {new Date(edu.end_date).getFullYear()}</p>
+                        )}
                       </div>
                     </div>
                     {edu.cgpa && (
-                      <p className="text-sm text-primary mt-1">CGPA: {edu.cgpa}</p>
+                      <p className="text-sm text-primary mt-1">CGPA: {edu.cgpa.toFixed(2)}</p>
                     )}
                     {edu.others && (
                       <p className="text-sm text-muted-foreground mt-1">{edu.others}</p>

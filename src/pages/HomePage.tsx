@@ -281,9 +281,13 @@ const HomePage = () => {
                       <div className="flex-1">
                         <h3 className="font-heading font-semibold text-foreground text-sm">{edu.degree}</h3>
                         <p className="text-primary text-xs mt-0.5">{edu.institution}</p>
-                        {edu.fieldOfStudy && <p className="text-xs text-muted-foreground/60 mt-0.5">Qualification: {edu.fieldOfStudy}</p>}
-                        {edu.startYear && edu.endYear && <p className="text-xs text-muted-foreground/60 mt-0.5">{edu.startYear} - {edu.endYear}</p>}
-                        {edu.cgpa && <p className="text-xs text-muted-foreground/60 mt-0.5">CGPA: {edu.cgpa}</p>}
+                        {(edu.fieldOfStudy || edu.field_of_study) && <p className="text-xs text-muted-foreground/60 mt-0.5">{edu.fieldOfStudy || edu.field_of_study}</p>}
+                        {(edu.startYear || edu.start_date) && edu.endYear && (
+                          <p className="text-xs text-muted-foreground/60 mt-0.5">
+                            {edu.startYear || (edu.start_date && new Date(edu.start_date).getFullYear())} - {edu.endYear}
+                          </p>
+                        )}
+                        {edu.cgpa && <p className="text-xs text-muted-foreground/60 mt-0.5">CGPA: {edu.cgpa.toFixed(2)}</p>}
                         {edu.others && <p className="text-xs text-muted-foreground/60 mt-0.5">{edu.others}</p>}
                       </div>
                     </div>
