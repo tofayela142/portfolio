@@ -103,11 +103,10 @@ const HomePage = () => {
   }, []);
 
   useEffect(() => {
-    if (!profile) return;
     getGlobalStats()
       .then(setStats)
       .catch((err) => console.error("Failed to load global stats", err));
-  }, [profile]);
+  }, []);
 
   useEffect(() => {
     if (location.pathname !== "/" || !profile) return;
@@ -116,7 +115,10 @@ const HomePage = () => {
 
   const handleContactSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!profile) return;
+    if (!profile || !profile.id) {
+      toast({ title: "Error", description: "Profile not loaded yet. Please try again.", variant: "destructive" });
+      return;
+    }
     setSubmitting(true);
     try {
       const validated = contactSchema.parse(contactForm);
@@ -483,10 +485,10 @@ const HomePage = () => {
               </div>
               <button
                 type="submit"
-                disabled={submitting}
+                disabled={submitting || !profile}
                 className="inline-flex items-center gap-2 px-6 py-3 rounded-lg bg-primary text-primary-foreground font-medium hover:bg-primary/90 transition-colors disabled:opacity-50"
               >
-                <Send size={18} /> {submitting ? "Sending..." : "Send Message"}
+                <Send size={18} /> {submitting ? "Sending..." : !profile ? "Loading..." : "Send Message"}
               </button>
             </form>
           </div>
