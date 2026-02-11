@@ -155,7 +155,7 @@ const PortfolioHomeContent = () => {
                   {profile.full_name || profile.username}
                 </span>
               </h1>
-              {profile.bio && <p className="text-lg text-muted-foreground mb-8 max-w-2xl">{profile.bio}</p>}
+              {profile.bio && <p className="text-lg text-muted-foreground mb-4 max-w-2xl">{profile.bio}</p>}
               <div className="flex flex-wrap gap-3 mb-4">
                 <Link to={`/u/${profile.username || ""}/projects`} className="inline-flex items-center gap-2 px-6 py-3 rounded-lg bg-primary text-primary-foreground font-medium hover:bg-primary/90 transition-colors">
                   <FolderOpen size={18} /> Projects
