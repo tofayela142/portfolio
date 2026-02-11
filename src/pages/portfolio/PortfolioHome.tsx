@@ -55,7 +55,7 @@ const PortfolioHomeContent = () => {
   useEffect(() => {
     const interval = setInterval(() => {
       setRefetchTrigger(prev => prev + 1);
-    }, 3000); // Refetch every 3 seconds for real-time updates
+    }, 1000); // Refetch every 1 second for near-instant updates
     return () => clearInterval(interval);
   }, []);
 
@@ -68,6 +68,15 @@ const PortfolioHomeContent = () => {
     };
     document.addEventListener("visibilitychange", handleVisibilityChange);
     return () => document.removeEventListener("visibilitychange", handleVisibilityChange);
+  }, []);
+
+  // Also refetch when window gains focus
+  useEffect(() => {
+    const handleFocus = () => {
+      setRefetchTrigger(prev => prev + 1);
+    };
+    window.addEventListener("focus", handleFocus);
+    return () => window.removeEventListener("focus", handleFocus);
   }, []);
 
   useEffect(() => {
