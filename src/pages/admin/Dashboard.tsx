@@ -65,14 +65,14 @@ const Dashboard = () => {
         </p>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-2">
         {statCards.map((card) => {
           const Icon = card.icon;
           return (
             <Link
               key={card.label}
               to={card.to}
-              className="glass rounded-xl p-6 hover:border-primary/30 transition-all group"
+              className="glass rounded-xl p-4 hover:border-primary/30 transition-all group"
             >
               <div className="flex items-start justify-between mb-3">
                 <Icon size={22} className="text-primary" />

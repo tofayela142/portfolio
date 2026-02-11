@@ -119,12 +119,12 @@ const Index = () => {
             initial={{ opacity: 0, y: 30 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6, delay: 0.3 }}
-            className="mt-16 grid grid-cols-2 md:grid-cols-4 gap-4"
+            className="mt-16 grid grid-cols-2 md:grid-cols-4 gap-2"
           >
             {stats.map((stat) => (
               <div
                 key={stat.label}
-                className="glass rounded-xl p-5 text-center"
+                className="glass rounded-xl p-4 text-center"
               >
                 <div className="text-2xl md:text-3xl font-heading font-bold text-primary">
                   {stat.value}
