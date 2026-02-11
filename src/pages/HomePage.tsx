@@ -70,27 +70,31 @@ const HomePage = () => {
 
   useEffect(() => {
     let cancelled = false;
+    // Set loading to false immediately to show static content
+    setLoading(false);
+    
     (async () => {
-      const p = await getDemoProfile();
-      if (cancelled || !p) {
-        setLoading(false);
-        return;
-      }
-      setProfile(p);
-      const uid = p.id;
-      const [proj, postList, edu, exp, skills] = await Promise.all([
-        getFeaturedProjects(uid, 3),
-        getPosts(uid, true).then((d) => d.slice(0, 3)),
-        getResumeSection(uid, "education"),
-        getResumeSection(uid, "experience"),
-        getResumeSection(uid, "skill_groups"),
-      ]);
-      if (!cancelled) {
-        setProjects(proj);
-        setPosts(postList);
-        setEducation(edu);
-        setExperience(exp);
-        setSkillGroups(skills);
+      try {
+        const p = await getDemoProfile();
+        if (cancelled || !p) return;
+        setProfile(p);
+        const uid = p.id;
+        const [proj, postList, edu, exp, skills] = await Promise.all([
+          getFeaturedProjects(uid, 3),
+          getPosts(uid, true).then((d) => d.slice(0, 3)),
+          getResumeSection(uid, "education"),
+          getResumeSection(uid, "experience"),
+          getResumeSection(uid, "skill_groups"),
+        ]);
+        if (!cancelled) {
+          setProjects(proj);
+          setPosts(postList);
+          setEducation(edu);
+          setExperience(exp);
+          setSkillGroups(skills);
+        }
+      } catch (err) {
+        console.error("Failed to load homepage data", err);
       }
     })();
     return () => {
@@ -144,22 +148,18 @@ const HomePage = () => {
     );
   }
 
-  if (!profile) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-background">
-        <div className="text-center">
-          <User size={48} className="text-muted-foreground mx-auto mb-4" />
-          <h1 className="text-2xl font-heading font-bold text-foreground">Demo not configured</h1>
-          <p className="text-muted-foreground mt-2">Create a profile with username &quot;Developer&quot; in Firestore.</p>
-        </div>
-      </div>
-    );
-  }
+  // Use profile data if available, otherwise use default values for static display
+  const displayProfile = profile || {
+    full_name: DEMO_USERNAME,
+    headline: "Portfolio Showcase",
+    bio: "Welcome to my portfolio",
+    username: DEMO_USERNAME,
+  };
 
   const totalTech = new Set(skillGroups.flatMap((g) => g.skills || [])).size;
-  const gh = profile.github_url || DEMO_SOCIAL_LINKS.github;
-  const li = profile.linkedin_url || DEMO_SOCIAL_LINKS.linkedin;
-  const fb = (profile as { facebook_url?: string })?.facebook_url || DEMO_SOCIAL_LINKS.facebook;
+  const gh = displayProfile.github_url || DEMO_SOCIAL_LINKS.github;
+  const li = displayProfile.linkedin_url || DEMO_SOCIAL_LINKS.linkedin;
+  const fb = (displayProfile as { facebook_url?: string })?.facebook_url || DEMO_SOCIAL_LINKS.facebook;
 
   return (
     <div className="min-h-screen flex flex-col dark">
@@ -168,13 +168,13 @@ const HomePage = () => {
         <div className="max-w-6xl mx-auto flex items-center justify-between h-16 px-4">
           <Link to="/" className="flex items-center gap-2">
             <img src="/Pro.png" alt="" className="w-8 h-8 rounded-full object-cover" />
-            <span className="text-lg font-heading font-bold text-foreground">{profile.full_name || DEMO_USERNAME}</span>
+            <span className="text-lg font-heading font-bold text-foreground">{displayProfile.full_name || DEMO_USERNAME}</span>
           </Link>
           <div className="hidden md:flex items-center gap-1">
             <Link to="/" className="px-4 py-2 text-sm font-medium rounded-lg text-primary bg-primary/10">Home</Link>
-            <Link to={`/u/${profile.username || DEMO_USERNAME}/projects`} className="px-4 py-2 text-sm font-medium rounded-lg text-muted-foreground hover:text-foreground hover:bg-secondary">Projects</Link>
-            <Link to={`/u/${profile.username || DEMO_USERNAME}/blog`} className="px-4 py-2 text-sm font-medium rounded-lg text-muted-foreground hover:text-foreground hover:bg-secondary">Blog</Link>
-            <Link to={`/u/${profile.username || DEMO_USERNAME}/contact`} className="px-4 py-2 text-sm font-medium rounded-lg text-muted-foreground hover:text-foreground hover:bg-secondary">Contact</Link>
+            <Link to={`/u/${displayProfile.username || DEMO_USERNAME}/projects`} className="px-4 py-2 text-sm font-medium rounded-lg text-muted-foreground hover:text-foreground hover:bg-secondary">Projects</Link>
+            <Link to={`/u/${displayProfile.username || DEMO_USERNAME}/blog`} className="px-4 py-2 text-sm font-medium rounded-lg text-muted-foreground hover:text-foreground hover:bg-secondary">Blog</Link>
+            <Link to={`/u/${displayProfile.username || DEMO_USERNAME}/contact`} className="px-4 py-2 text-sm font-medium rounded-lg text-muted-foreground hover:text-foreground hover:bg-secondary">Contact</Link>
           </div>
         </div>
       </nav>
@@ -194,24 +194,24 @@ const HomePage = () => {
                 </div>
               </motion.div>
               <motion.div initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }}>
-                {profile.headline && (
+                {displayProfile.headline && (
                   <span className="inline-block px-3 py-1 text-xs font-semibold tracking-wider uppercase rounded-full bg-primary/10 text-primary border border-primary/20 mb-6">
-                    {profile.headline}
+                    {displayProfile.headline}
                   </span>
                 )}
                 <h1 className="text-4xl sm:text-5xl md:text-6xl font-heading font-bold leading-tight mb-4">
                   Hi, I&apos;m{" "}
-                  <span className="text-gradient glow-text">{profile.full_name || DEMO_USERNAME}</span>
+                  <span className="text-gradient glow-text">{displayProfile.full_name || DEMO_USERNAME}</span>
                 </h1>
-                {profile.bio && <p className="text-lg text-muted-foreground mb-8 max-w-2xl">{profile.bio}</p>}
+                {displayProfile.bio && <p className="text-lg text-muted-foreground mb-8 max-w-2xl">{displayProfile.bio}</p>}
                 <div className="flex flex-wrap gap-3 mb-4">
-                  <Link to={`/u/${profile.username || DEMO_USERNAME}/projects`} className="inline-flex items-center gap-2 px-6 py-3 rounded-lg bg-primary text-primary-foreground font-medium hover:bg-primary/90 transition-colors">
+                  <Link to={`/u/${displayProfile.username || DEMO_USERNAME}/projects`} className="inline-flex items-center gap-2 px-6 py-3 rounded-lg bg-primary text-primary-foreground font-medium hover:bg-primary/90 transition-colors">
                     <FolderOpen size={18} /> Projects
                   </Link>
                   <a href="#skills-section" className="inline-flex items-center gap-2 px-6 py-3 rounded-lg glass text-foreground font-medium hover:border-primary/30 transition-all">
                     <Code2 size={18} /> Skills
                   </a>
-                  <Link to={`/u/${profile.username || DEMO_USERNAME}/blog`} className="inline-flex items-center gap-2 px-6 py-3 rounded-lg glass text-foreground font-medium hover:border-primary/30 transition-all">
+                  <Link to={`/u/${displayProfile.username || DEMO_USERNAME}/blog`} className="inline-flex items-center gap-2 px-6 py-3 rounded-lg glass text-foreground font-medium hover:border-primary/30 transition-all">
                     <BookOpen size={18} /> Blog
                   </Link>
                   <a href="#contact-section" className="inline-flex items-center gap-2 px-6 py-3 rounded-lg glass text-foreground font-medium hover:border-primary/30 transition-all">
@@ -355,7 +355,7 @@ const HomePage = () => {
                 })}
               </div>
               <div className="text-center mt-6">
-                <Link to={`/u/${profile.username || DEMO_USERNAME}/about`} className="inline-flex items-center gap-2 text-primary hover:underline text-sm font-medium">
+                <Link to={`/u/${displayProfile.username || DEMO_USERNAME}/about`} className="inline-flex items-center gap-2 text-primary hover:underline text-sm font-medium">
                   View full profile <ArrowRight size={14} />
                 </Link>
               </div>
@@ -377,14 +377,14 @@ const HomePage = () => {
                     <span className="px-3 py-1 text-xs font-semibold rounded-full bg-primary/10 text-primary border border-primary/20 uppercase w-fit">{project.category}</span>
                     <h3 className="text-lg font-heading font-semibold text-foreground mt-4 mb-2">{project.title}</h3>
                     <p className="text-sm text-muted-foreground line-clamp-2 mb-4 flex-1">{project.description}</p>
-                    <Link to={`/u/${profile.username || DEMO_USERNAME}/projects`} className="inline-flex items-center gap-2 text-primary hover:underline text-sm font-medium">
+                    <Link to={`/u/${displayProfile.username || DEMO_USERNAME}/projects`} className="inline-flex items-center gap-2 text-primary hover:underline text-sm font-medium">
                       View project <ArrowRight size={14} />
                     </Link>
                   </div>
                 ))}
               </div>
               <div className="text-center mt-8">
-                <Link to={`/u/${profile.username || DEMO_USERNAME}/projects`} className="inline-flex items-center gap-2 text-primary hover:underline text-sm font-medium">
+                <Link to={`/u/${displayProfile.username || DEMO_USERNAME}/projects`} className="inline-flex items-center gap-2 text-primary hover:underline text-sm font-medium">
                   View all projects <ArrowRight size={14} />
                 </Link>
               </div>
@@ -402,7 +402,7 @@ const HomePage = () => {
               </div>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                 {posts.map((post: any) => (
-                  <Link key={post.id} to={`/u/${profile.username || DEMO_USERNAME}/blog/${post.slug}`} className="glass rounded-xl overflow-hidden border border-border/50 hover:border-primary/30 transition-all block">
+                  <Link key={post.id} to={`/u/${displayProfile.username || DEMO_USERNAME}/blog/${post.slug}`} className="glass rounded-xl overflow-hidden border border-border/50 hover:border-primary/30 transition-all block">
                     <div className="p-6">
                       <h3 className="font-heading font-semibold text-foreground mb-2 text-lg">{post.title}</h3>
                       <p className="text-sm text-muted-foreground line-clamp-2 mb-4">{post.excerpt}</p>
@@ -419,7 +419,7 @@ const HomePage = () => {
                 ))}
               </div>
               <div className="text-center mt-8">
-                <Link to={`/u/${profile.username || DEMO_USERNAME}/blog`} className="inline-flex items-center gap-2 text-primary hover:underline text-sm font-medium">
+                <Link to={`/u/${displayProfile.username || DEMO_USERNAME}/blog`} className="inline-flex items-center gap-2 text-primary hover:underline text-sm font-medium">
                   Read more <ArrowRight size={14} />
                 </Link>
               </div>
@@ -514,7 +514,7 @@ const HomePage = () => {
       </main>
 
       <footer className="border-t border-border/50 bg-card/30 py-6 px-4 text-center">
-        <p className="text-sm text-muted-foreground">© {new Date().getFullYear()} {profile.full_name || DEMO_USERNAME}. All rights reserved.</p>
+        <p className="text-sm text-muted-foreground">© {new Date().getFullYear()} {displayProfile.full_name || DEMO_USERNAME}. All rights reserved.</p>
       </footer>
     </div>
   );
