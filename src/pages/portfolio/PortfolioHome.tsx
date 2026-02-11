@@ -223,7 +223,7 @@ const PortfolioHomeContent = () => {
       </section>
 
       {/* Stats Cards */}
-      <section className="section-padding">
+      <section className="py-8 px-4 md:px-6">
         <div className="container-narrow">
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-6">
             {(() => {
