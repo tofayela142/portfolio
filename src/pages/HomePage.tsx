@@ -278,10 +278,13 @@ const HomePage = () => {
                       <div className="w-9 h-9 rounded-lg bg-primary/10 flex items-center justify-center shrink-0 mt-0.5">
                         <GraduationCap size={18} className="text-primary" />
                       </div>
-                      <div>
+                      <div className="flex-1">
                         <h3 className="font-heading font-semibold text-foreground text-sm">{edu.degree}</h3>
                         <p className="text-primary text-xs mt-0.5">{edu.institution}</p>
-                        {edu.end_date && <p className="text-xs text-muted-foreground/60 mt-1">{new Date(edu.end_date).getFullYear()}</p>}
+                        {edu.fieldOfStudy && <p className="text-xs text-muted-foreground/60 mt-0.5">Qualification: {edu.fieldOfStudy}</p>}
+                        {edu.startYear && edu.endYear && <p className="text-xs text-muted-foreground/60 mt-0.5">{edu.startYear} - {edu.endYear}</p>}
+                        {edu.cgpa && <p className="text-xs text-muted-foreground/60 mt-0.5">CGPA: {edu.cgpa}</p>}
+                        {edu.others && <p className="text-xs text-muted-foreground/60 mt-0.5">{edu.others}</p>}
                       </div>
                     </div>
                   </div>

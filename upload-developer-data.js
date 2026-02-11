@@ -76,7 +76,12 @@ async function uploadDeveloperData() {
       {
         degree: "Bachelor of Science",
         institution: "Noakhali Science and Technology University",
+        fieldOfStudy: "BSc",
         field: "Computer Science and Telecommunication Engineering (CSTE)",
+        startYear: 2022,
+        endYear: 2026,
+        cgpa: null,
+        others: null,
         start_date: "2022-01-01",
         end_date: "2026-12-31",
         sort_order: 1,

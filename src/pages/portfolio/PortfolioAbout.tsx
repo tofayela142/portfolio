@@ -32,7 +32,7 @@ const PortfolioAboutContent = () => {
         </motion.div>
 
         <div className="space-y-10">
-          {education.length > 0 && (
+            {education.length > 0 && (
             <div className="glass rounded-xl p-8">
               <h2 className="text-xl font-heading font-semibold text-foreground mb-6 flex items-center gap-2">
                 <GraduationCap size={22} className="text-primary" /> Education
@@ -40,9 +40,25 @@ const PortfolioAboutContent = () => {
               <div className="space-y-4">
                 {education.map((edu) => (
                   <div key={edu.id} className="border-l-2 border-primary/30 pl-6">
-                    <h3 className="font-heading font-semibold text-foreground">{edu.degree}</h3>
-                    <p className="text-primary text-sm">{edu.institution}</p>
-                    {edu.field_of_study && <p className="text-sm text-muted-foreground">{edu.field_of_study}</p>}
+                    <div className="flex items-start justify-between">
+                      <div>
+                        <h3 className="font-heading font-semibold text-foreground">{edu.degree}</h3>
+                        <p className="text-primary text-sm">{edu.institution}</p>
+                        {edu.fieldOfStudy && <p className="text-sm text-muted-foreground">Qualification: {edu.fieldOfStudy}</p>}
+                        {edu.field_of_study && <p className="text-sm text-muted-foreground">{edu.field_of_study}</p>}
+                      </div>
+                      <div className="text-right text-sm text-muted-foreground">
+                        {edu.startYear && edu.endYear && (
+                          <p>{edu.startYear} - {edu.endYear}</p>
+                        )}
+                      </div>
+                    </div>
+                    {edu.cgpa && (
+                      <p className="text-sm text-primary mt-1">CGPA: {edu.cgpa}</p>
+                    )}
+                    {edu.others && (
+                      <p className="text-sm text-muted-foreground mt-1">{edu.others}</p>
+                    )}
                   </div>
                 ))}
               </div>
