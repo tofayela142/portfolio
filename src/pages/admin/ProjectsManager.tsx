@@ -21,7 +21,7 @@ interface ProjectForm {
 }
 
 const emptyProject: ProjectForm = {
-  title: "", slug: "", description: "", long_description: "", category: "research",
+  title: "", slug: "", description: "", long_description: "", category: "web",
   tech_stack: [], github_url: "", live_url: "", featured: false, status: "draft",
 };
 
@@ -96,20 +96,31 @@ const ProjectsManager = () => {
               </div>
               <div>
                 <label className="block text-sm font-medium text-foreground mb-1.5">Category</label>
-                <select value={editing.category?.startsWith("custom:") ? "others" : editing.category} onChange={(e) => setEditing({ ...editing, category: e.target.value })} className={inputClass}>
-                  <option value="android">Android</option>
+                <select value={editing.category?.startsWith("custom:") ? "custom" : editing.category} onChange={(e) => {
+                  if (e.target.value === "custom") {
+                    setEditing({ ...editing, category: "custom:" });
+                  } else {
+                    setEditing({ ...editing, category: e.target.value });
+                  }
+                }} className={inputClass}>
+                  <option value="web">Web</option>
+                  <option value="mobile">Mobile</option>
                   <option value="iot">IoT</option>
                   <option value="ml">Machine Learning</option>
                   <option value="research">Research</option>
-                  <option value="web">Web</option>
-                  <option value="others">Others</option>
+                  <option value="custom">Custom Category</option>
                 </select>
               </div>
             </div>
-            {editing.category === "others" && (
+            {editing.category?.startsWith("custom:") && (
               <div>
-                <label className="block text-sm font-medium text-foreground mb-1.5">Custom Category</label>
-                <input value={editing.category.startsWith("custom:") ? editing.category.slice(7) : ""} onChange={(e) => setEditing({ ...editing, category: `custom:${e.target.value}` })} className={inputClass} placeholder="Enter custom category name" />
+                <label className="block text-sm font-medium text-foreground mb-1.5">Custom Category Name</label>
+                <input 
+                  value={editing.category.slice(7)} 
+                  onChange={(e) => setEditing({ ...editing, category: `custom:${e.target.value}` })} 
+                  className={inputClass} 
+                  placeholder="e.g., Game Development, Data Science, DevOps" 
+                />
               </div>
             )}
             <div>

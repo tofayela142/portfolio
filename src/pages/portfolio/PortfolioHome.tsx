@@ -3,7 +3,8 @@ import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import { useQueryClient } from "@tanstack/react-query";
 import { FolderOpen, BookOpen, MessageSquare, User, GraduationCap, Briefcase, Code2, ExternalLink, Github, ArrowRight, Calendar, Clock, Smartphone, Cpu, Wrench, Brain, Layers, UserPlus, Linkedin, Facebook } from "lucide-react";
-import { getFeaturedProjects, getProjects, getPosts, getResumeSection, incrementPortfolioFollow, getGlobalStats, incrementSiteVisit, isDemoUsername, DEMO_SOCIAL_LINKS } from "@/lib/firestore";
+import { formatCategory } from "@/lib/utils";
+import { getRecentProjects, getProjects, getPosts, getResumeSection, incrementPortfolioFollow, getGlobalStats, incrementSiteVisit, isDemoUsername, DEMO_SOCIAL_LINKS } from "@/lib/firestore";
 import PortfolioLayout, { usePortfolioProfile } from "@/components/portfolio/PortfolioLayout";
 
 const iconMap: Record<string, any> = {
@@ -43,7 +44,7 @@ const PortfolioHomeContent = () => {
 
   useEffect(() => {
     const uid = profile.id;
-    getFeaturedProjects(uid, 3).then(setProjects);
+    getRecentProjects(uid, 4).then(setProjects);
     getProjects(uid, true).then(setAllProjects);
     getPosts(uid, true).then((d) => setPosts(d.slice(0, 3)));
     getResumeSection(uid, "education").then(setEducation);
@@ -402,13 +403,13 @@ const PortfolioHomeContent = () => {
         </div>
       </section>
 
-      {/* Featured Projects */}
+      {/* Recent Projects */}
       {projects.length > 0 && (
         <section className="py-12">
           <div className="container-narrow">
             <div className="text-center mb-6">
               <span className="inline-block px-3 py-1 text-xs font-semibold tracking-wider uppercase rounded-full bg-primary/10 text-primary border border-primary/20 mb-3">Portfolio</span>
-              <h2 className="text-2xl font-heading font-bold text-foreground">Featured Projects</h2>
+              <h2 className="text-2xl font-heading font-bold text-foreground">Recent Projects</h2>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               {projects.map((project, i) => (
@@ -416,7 +417,7 @@ const PortfolioHomeContent = () => {
                   className="glass rounded-xl p-6 border border-border/50 hover:border-primary/30 transition-all flex flex-col"
                 >
                   <div className="flex items-center justify-between mb-4">
-                    <span className="px-3 py-1 text-xs font-semibold rounded-full bg-primary/10 text-primary border border-primary/20 uppercase">{project.category}</span>
+                    <span className="px-3 py-1 text-xs font-semibold rounded-full bg-primary/10 text-primary border border-primary/20 uppercase">{formatCategory(project.category)}</span>
                     {project.github_url && (
                       <a href={project.github_url} target="_blank" rel="noopener noreferrer" className="text-muted-foreground hover:text-primary transition-colors">
                         <Github size={18} />

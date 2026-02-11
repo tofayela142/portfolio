@@ -205,44 +205,34 @@ export async function getProjects(userId: string, onlyPublished = false): Promis
   return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
 }
 
+/** Get featured projects - projects marked as featured (true) by user */
 export async function getFeaturedProjects(userId: string, count: number): Promise<any[]> {
-  const q = query(
-    sub(userId).projects(),
-    where("status", "==", "published"),
-    orderBy("created_at", "desc"),
-    limit(count * 2) // Fetch extra to account for filtering
-  );
-  const snap = await getDocs(q);
-  // Filter for featured projects on client-side
-  return snap.docs
-    .filter((d) => d.data().featured === true)
-    .slice(0, count)
-    .map((d) => ({ id: d.id, ...d.data() }));
-}
-
-/** Get recent projects (latest published, max count) - for portfolio homepage */
-export async function getRecentProjects(userId: string, count: number = 4): Promise<any[]> {
   try {
-    // Try ordering by updated_at first (most recently modified)
     const q = query(
       sub(userId).projects(),
       where("status", "==", "published"),
-      orderBy("updated_at", "desc"),
+      where("featured", "==", true),
+      orderBy("created_at", "desc"),
       limit(count)
     );
     const snap = await getDocs(q);
     return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
   } catch {
-    // Fallback to created_at if updated_at not indexed
-    const q2 = query(
-      sub(userId).projects(),
-      where("status", "==", "published"),
-      orderBy("created_at", "desc"),
-      limit(count)
-    );
-    const snap = await getDocs(q2);
-    return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    // If where clause fails (no index), return empty
+    return [];
   }
+}
+
+/** Get recent projects (latest published, max count) - for portfolio homepage */
+export async function getRecentProjects(userId: string, count: number = 4): Promise<any[]> {
+  const q = query(
+    sub(userId).projects(),
+    where("status", "==", "published"),
+    orderBy("created_at", "desc"),
+    limit(count)
+  );
+  const snap = await getDocs(q);
+  return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
 }
 
 export async function getProject(userId: string, projectId: string): Promise<any | null> {
