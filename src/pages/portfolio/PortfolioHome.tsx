@@ -197,14 +197,34 @@ const PortfolioHomeContent = () => {
       <section className="section-padding">
         <div className="container-narrow">
           <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4">
-            {[
-              { value: `${allProjects.length}+`, label: "Projects" },
-              { value: `${totalTech}+`, label: "Technologies" },
-              { value: `${skillGroups.length}+`, label: "Skill Areas" },
-              { value: education.length > 0 && education[0].end_date ? new Date(education[0].end_date).getFullYear().toString() : "—", label: "Graduating" },
-              ...(isDemoUsername(profile.username) && visits !== null ? [{ value: visits.toLocaleString(), label: "Total Site Visits" }] : []),
-              ...(isDemoUsername(profile.username) && portfoliosCreated !== null ? [{ value: portfoliosCreated.toLocaleString(), label: "Portfolios Created" }] : []),
-            ].map((stat, i) => (
+            {(() => {
+              const currentYear = new Date().getFullYear();
+              let graduatingValue = "—";
+              let graduatingLabel = "Graduating";
+              
+              if (education.length > 0) {
+                const latestEdu = education[0];
+                const endYear = latestEdu.endYear || (latestEdu.end_date && new Date(latestEdu.end_date).getFullYear());
+                
+                if (endYear) {
+                  if (endYear < currentYear) {
+                    graduatingValue = "Graduated";
+                    graduatingLabel = latestEdu.endYear ? latestEdu.endYear : new Date(latestEdu.end_date).getFullYear();
+                  } else {
+                    graduatingValue = endYear.toString();
+                  }
+                }
+              }
+
+              return [
+                { value: `${allProjects.length}+`, label: "Projects" },
+                { value: `${totalTech}+`, label: "Technologies" },
+                { value: `${skillGroups.length}+`, label: "Skill Areas" },
+                { value: graduatingValue, label: graduatingLabel },
+                ...(isDemoUsername(profile.username) && visits !== null ? [{ value: visits.toLocaleString(), label: "Total Site Visits" }] : []),
+                ...(isDemoUsername(profile.username) && portfoliosCreated !== null ? [{ value: portfoliosCreated.toLocaleString(), label: "Portfolios Created" }] : []),
+              ];
+            })().map((stat, i) => (
               <motion.div key={i} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.1 }}
                 className="glass rounded-xl p-6 text-center border border-border/50 hover:border-primary/30 transition-all"
               >

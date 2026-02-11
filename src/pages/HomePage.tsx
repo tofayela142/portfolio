@@ -238,16 +238,29 @@ const HomePage = () => {
         <section className="section-padding">
           <div className="container-narrow">
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-              {[
-                { value: `${projects.length}+`, label: "Projects" },
-                { value: `${totalTech}+`, label: "Technologies" },
-                { value: `${skillGroups.length}+`, label: "Skill Areas" },
-                education.length > 0 && education[0].end_date
-                  ? { value: new Date(education[0].end_date).getFullYear().toString(), label: "Graduating" }
-                  : null,
-              ]
-                .filter(Boolean)
-                .map((stat: any, i) => (
+              {(() => {
+                const currentYear = new Date().getFullYear();
+                const stats = [
+                  { value: `${projects.length}+`, label: "Projects" },
+                  { value: `${totalTech}+`, label: "Technologies" },
+                  { value: `${skillGroups.length}+`, label: "Skill Areas" },
+                ];
+
+                if (education.length > 0) {
+                  const latestEdu = education[0];
+                  const endYear = latestEdu.endYear || (latestEdu.end_date && new Date(latestEdu.end_date).getFullYear());
+                  
+                  if (endYear) {
+                    if (endYear < currentYear) {
+                      stats.push({ value: "Graduated", label: endYear });
+                    } else {
+                      stats.push({ value: endYear.toString(), label: "Graduating" });
+                    }
+                  }
+                }
+
+                return stats;
+              })().map((stat: any, i) => (
                   <motion.div
                     key={i}
                     initial={{ opacity: 0, y: 20 }}

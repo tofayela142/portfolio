@@ -22,7 +22,13 @@ const stats = [
   { value: "4+", label: "Projects" },
   { value: "5+", label: "Technologies" },
   { value: "3+", label: "Research Areas" },
-  { value: "2026", label: "Graduating" },
+  (() => {
+    const currentYear = new Date().getFullYear();
+    const graduatingYear = 2026;
+    return graduatingYear < currentYear 
+      ? { value: "Graduated", label: graduatingYear }
+      : { value: graduatingYear.toString(), label: "Graduating" };
+  })(),
 ];
 
 const Index = () => {
