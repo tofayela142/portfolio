@@ -88,23 +88,23 @@ const PortfolioAboutContent = () => {
               <div className="space-y-4">
                 {experience.map((exp) => (
                   <div key={exp.id} className="border-l-2 border-primary/30 pl-6 space-y-1">
-                    {/* Line 1: Position Title (Bold, Larger) */}
-                    <h3 className="font-heading font-bold text-foreground text-base">{exp.position}</h3>
+                    {/* Line 1: Position Title (White, Bold, Base) */}
+                    <h3 className="font-heading font-semibold text-white text-base">{exp.position}</h3>
                     
-                    {/* Line 2: Organization Name */}
-                    <p className="text-primary text-sm">{exp.company} {exp.location && `• ${exp.location}`}</p>
+                    {/* Line 2: Organization Name (Cyan, Medium) */}
+                    <p className="text-sm font-medium text-primary">{exp.company}</p>
                     
-                    {/* Line 3: Start Date – End Date */}
-                    {(exp.start_date || exp.end_date) && (
-                      <p className="text-xs text-muted-foreground/70">
+                    {/* Line 3: Meta - Dates + Location (Muted Gray, Small) */}
+                    {(exp.start_date || exp.end_date || exp.location) && (
+                      <p className="text-sm text-muted-foreground">
                         {exp.start_date && new Date(exp.start_date).toLocaleDateString("en", { month: "short", year: "numeric" })}
-                        {" – "}
-                        {exp.is_current ? "Present" : exp.end_date ? new Date(exp.end_date).toLocaleDateString("en", { month: "short", year: "numeric" }) : ""}
+                        {exp.end_date && ` – ${exp.is_current ? "Present" : new Date(exp.end_date).toLocaleDateString("en", { month: "short", year: "numeric" })}`}
+                        {exp.location && ` • ${exp.location}`}
                       </p>
                     )}
                     
-                    {/* Line 4: Description */}
-                    {exp.description && <p className="text-xs text-muted-foreground">{exp.description}</p>}
+                    {/* Line 4: Description (Normal color, readable) */}
+                    {exp.description && <p className="text-sm text-slate-300 leading-relaxed">{exp.description}</p>}
                   </div>
                 ))}
               </div>
