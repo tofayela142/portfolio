@@ -567,16 +567,21 @@ export async function incrementSiteVisit(): Promise<void> {
   const twelveHours = 12 * 60 * 60 * 1000;
   const key = "portfolio_last_visit";
   
+  console.log("[incrementSiteVisit] Starting visit increment...");
+  
   // For authenticated users: track in profile to throttle across all browsers
   const user = auth.currentUser;
   if (user) {
+    console.log("[incrementSiteVisit] User logged in:", user.uid);
     try {
       const userRef = doc(db, PROFILES, user.uid);
       const userSnap = await getDoc(userRef);
       
       if (userSnap.exists()) {
         const lastVisitTimestamp = userSnap.data().lastVisitTimestamp;
+        console.log("[incrementSiteVisit] Last visit timestamp:", lastVisitTimestamp);
         if (lastVisitTimestamp && now - lastVisitTimestamp < twelveHours) {
+          console.log("[incrementSiteVisit] User already visited within 12 hours, throttling");
           return; // Throttled, don't count
         }
       }
@@ -584,35 +589,49 @@ export async function incrementSiteVisit(): Promise<void> {
       // Update last visit timestamp
       await updateDoc(userRef, { lastVisitTimestamp: now }).catch(() => {
         // Continue even if update fails
+        console.log("[incrementSiteVisit] Could not update user timestamp, continuing");
       });
     } catch (err) {
       // Continue even on error
-      console.log("Could not update user timestamp");
+      console.log("[incrementSiteVisit] Error checking user visit:", err);
     }
   } else {
     // For anonymous visitors: use device-based throttle via localStorage
+    console.log("[incrementSiteVisit] Anonymous visitor");
     const lastVisit = localStorage.getItem(key);
+    console.log("[incrementSiteVisit] Last visit from localStorage:", lastVisit);
     
     if (lastVisit) {
       const timeSinceLastVisit = now - parseInt(lastVisit, 10);
-      if (timeSinceLastVisit < twelveHours) return; // Throttled, don't count
+      console.log("[incrementSiteVisit] Time since last visit (ms):", timeSinceLastVisit);
+      if (timeSinceLastVisit < twelveHours) {
+        console.log("[incrementSiteVisit] Device already visited within 12 hours, throttling");
+        return; // Throttled, don't count
+      }
     }
     
+    console.log("[incrementSiteVisit] Setting new visit timestamp");
     localStorage.setItem(key, now.toString());
   }
 
   // Increment the global visit counter
   try {
+    console.log("[incrementSiteVisit] Incrementing global stats...");
     const ref = doc(db, STATS, "global");
     const snap = await getDoc(ref);
     
+    console.log("[incrementSiteVisit] Stats doc exists:", snap.exists());
     if (snap.exists()) {
+      console.log("[incrementSiteVisit] Current visits:', snap.data().visits);
       await updateDoc(ref, { visits: increment(1) });
+      console.log("[incrementSiteVisit] Successfully incremented visits");
     } else {
+      console.log("[incrementSiteVisit] Creating new stats doc");
       await setDoc(ref, { visits: 1, portfoliosCreated: 0 });
+      console.log("[incrementSiteVisit] Created new stats doc with visits=1");
     }
   } catch (err) {
-    console.error("Failed to increment site visit:", err);
+    console.error("[incrementSiteVisit] Failed to increment site visit:", err);
   }
 }
 
