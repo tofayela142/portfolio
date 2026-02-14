@@ -39,14 +39,41 @@ const PortfolioAboutContent = () => {
               </h2>
               <div className="space-y-4">
                 {education.map((edu) => (
-                  <div key={edu.id} className="border-l-2 border-primary/30 pl-6">
-                    <p className="text-sm text-foreground">
+                  <div key={edu.id} className="border-l-2 border-primary/30 pl-6 space-y-1">
+                    {/* Line 1: Degree and Department (Bold, Base Size) */}
+                    <p className="text-base font-semibold text-foreground">
                       {edu.status}
                       {(edu.department || edu.fieldOfStudy || edu.field_of_study) && ` in ${edu.department || edu.fieldOfStudy || edu.field_of_study}`}
-                      {edu.institution && ` from ${edu.institution}`}
-                      {(edu.startYear || edu.endYear) && ` and ${edu.startYear || (edu.start_date && new Date(edu.start_date).getFullYear())}${edu.endYear ? ` – ${edu.endYear}` : ""}`}
-                      {edu.cgpa && ` and CGPA: ${edu.cgpa.toFixed(2)}`}
                     </p>
+
+                    {/* Line 2: Institution (Primary Color, Medium) */}
+                    {edu.institution && (
+                      <p className="text-sm font-medium text-primary">
+                        {edu.institution}
+                      </p>
+                    )}
+
+                    {/* Line 3: Years (Muted, Small) */}
+                    {(edu.startYear || edu.endYear) && (
+                      <p className="text-sm text-muted-foreground">
+                        {edu.startYear || (edu.start_date && new Date(edu.start_date).getFullYear())}
+                        {edu.endYear ? ` – ${edu.endYear}` : ""}
+                      </p>
+                    )}
+
+                    {/* Line 4: CGPA (Optional) */}
+                    {edu.cgpa != null && (
+                      <p className="text-sm text-muted-foreground">
+                        CGPA: {edu.cgpa.toFixed(2)}
+                      </p>
+                    )}
+
+                    {/* Line 5: Other Info (Optional) */}
+                    {edu.others && (
+                      <p className="text-sm text-muted-foreground">
+                        {edu.others}
+                      </p>
+                    )}
                   </div>
                 ))}
               </div>
