@@ -622,7 +622,7 @@ export async function incrementSiteVisit(): Promise<void> {
     
     console.log("[incrementSiteVisit] Stats doc exists:", snap.exists());
     if (snap.exists()) {
-      console.log("[incrementSiteVisit] Current visits:', snap.data().visits);
+      console.log("[incrementSiteVisit] Current visits:", snap.data().visits);
       await updateDoc(ref, { visits: increment(1) });
       console.log("[incrementSiteVisit] Successfully incremented visits");
     } else {
