@@ -4,6 +4,8 @@ import { useAuth } from "@/contexts/AuthContext";
 import { getAllResumeSections, addResumeItem, deleteResumeItem, saveAllResumeItems, type ResumeSection } from "@/lib/firestore";
 import { useToast } from "@/hooks/use-toast";
 import { Plus, Trash2, Save, GraduationCap, Briefcase, Code2, Globe, Award } from "lucide-react";
+import { Combobox } from "@/components/ui/combobox";
+import { universities, departments, educationStatuses } from "@/data/educationSuggestions";
 
 type SectionType = ResumeSection;
 
@@ -34,7 +36,7 @@ const ResumeManager = () => {
     let newItem: any = { user_id: user.uid, sort_order: data[activeTab].length };
 
     switch (activeTab) {
-      case "education": newItem = { ...newItem, institution: "", degree: "", fieldOfStudy: "", startYear: new Date().getFullYear(), endYear: new Date().getFullYear(), cgpa: null, others: "" }; break;
+      case "education": newItem = { ...newItem, institution: "", status: "", department: "", startYear: new Date().getFullYear(), endYear: new Date().getFullYear(), cgpa: null, others: "" }; break;
       case "experience": newItem = { ...newItem, company: "", position: "", location: "" }; break;
       case "skill_groups": newItem = { ...newItem, group_name: "", skills: [] }; break;
       case "languages": newItem = { ...newItem, language_name: "", proficiency: "intermediate" }; break;
@@ -85,16 +87,33 @@ const ResumeManager = () => {
         return (
           <div className="space-y-3">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <input value={item.institution} onChange={(e) => updateItem(item.id, "institution", e.target.value)} className={inputClass} placeholder="Institution" />
-              <input value={item.degree} onChange={(e) => updateItem(item.id, "degree", e.target.value)} className={inputClass} placeholder="Degree (e.g. BSc, MSc)" />
+              <Combobox 
+                value={item.institution} 
+                onValueChange={(e) => updateItem(item.id, "institution", e)} 
+                suggestions={universities}
+                placeholder="University (searchable)"
+              />
+              <Combobox 
+                value={item.status} 
+                onValueChange={(e) => updateItem(item.id, "status", e)} 
+                suggestions={educationStatuses}
+                placeholder="Degree/Status (BSc, MSc, etc.)"
+              />
+            </div>
+            <div className="grid grid-cols-1 gap-3">
+              <Combobox 
+                value={item.department || ""} 
+                onValueChange={(e) => updateItem(item.id, "department", e)} 
+                suggestions={departments}
+                placeholder="Department/Major (searchable)"
+              />
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
-              <input value={item.fieldOfStudy || ""} onChange={(e) => updateItem(item.id, "fieldOfStudy", e.target.value)} className={inputClass} placeholder="Field of Study (required)" />
               <input type="number" value={item.startYear || ""} onChange={(e) => updateItem(item.id, "startYear", e.target.value ? parseInt(e.target.value) : "")} className={inputClass} placeholder="Start Year" />
               <input type="number" value={item.endYear || ""} onChange={(e) => updateItem(item.id, "endYear", e.target.value ? parseInt(e.target.value) : "")} className={inputClass} placeholder="End Year" />
               <input type="number" step="0.01" value={item.cgpa || ""} onChange={(e) => updateItem(item.id, "cgpa", e.target.value ? parseFloat(e.target.value) : null)} className={inputClass} placeholder="CGPA (optional)" />
+              <input value={item.others || ""} onChange={(e) => updateItem(item.id, "others", e.target.value)} className={inputClass} placeholder="Additional Info (optional)" />
             </div>
-            <input value={item.others || ""} onChange={(e) => updateItem(item.id, "others", e.target.value)} className={inputClass} placeholder="Additional Info (optional)" />
           </div>
         );
       case "experience":

@@ -41,8 +41,8 @@ const PortfolioAboutContent = () => {
                 {education.map((edu) => (
                   <div key={edu.id} className="border-l-2 border-primary/30 pl-6">
                     <p className="text-sm text-foreground">
-                      {edu.degree}
-                      {(edu.fieldOfStudy || edu.field_of_study) && ` in ${edu.fieldOfStudy || edu.field_of_study}`}
+                      {edu.status}
+                      {(edu.department || edu.fieldOfStudy || edu.field_of_study) && ` in ${edu.department || edu.fieldOfStudy || edu.field_of_study}`}
                       {edu.institution && ` from ${edu.institution}`}
                       {(edu.startYear || edu.endYear) && ` and ${edu.startYear || (edu.start_date && new Date(edu.start_date).getFullYear())}${edu.endYear ? ` – ${edu.endYear}` : ""}`}
                       {edu.cgpa && ` and CGPA: ${edu.cgpa.toFixed(2)}`}
