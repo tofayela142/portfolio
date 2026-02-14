@@ -4,7 +4,7 @@ import { motion } from "framer-motion";
 import { useQueryClient } from "@tanstack/react-query";
 import { FolderOpen, BookOpen, MessageSquare, User, GraduationCap, Briefcase, Code2, ExternalLink, Github, ArrowRight, Calendar, Clock, Smartphone, Cpu, Wrench, Brain, Layers, UserPlus, Linkedin, Facebook } from "lucide-react";
 import { formatCategory } from "@/lib/utils";
-import { getRecentProjects, getProjects, getPosts, getResumeSection, incrementPortfolioFollow, getGlobalStats, incrementSiteVisit, isDemoUsername, DEMO_SOCIAL_LINKS } from "@/lib/firestore";
+import { getRecentProjects, getProjects, getPosts, getResumeSection, incrementPortfolioFollow, isDemoUsername, DEMO_SOCIAL_LINKS } from "@/lib/firestore";
 import PortfolioLayout, { usePortfolioProfile } from "@/components/portfolio/PortfolioLayout";
 
 const iconMap: Record<string, any> = {
@@ -38,8 +38,6 @@ const PortfolioHomeContent = () => {
   const [experience, setExperience] = useState<any[]>([]);
   const [skillGroups, setSkillGroups] = useState<any[]>([]);
   const [following, setFollowing] = useState(false);
-  const [portfoliosCreated, setPortfoliosCreated] = useState<number | null>(null);
-  const [visits, setVisits] = useState<number | null>(null);
   const [refetchTrigger, setRefetchTrigger] = useState(0);
 
   useEffect(() => {
@@ -86,26 +84,7 @@ const PortfolioHomeContent = () => {
     setFollowing(!!localStorage.getItem(key));
   }, [profile.id]);
 
-  useEffect(() => {
-    const isDemo = isDemoUsername(profile.username);
-    if (isDemo) {
-      getGlobalStats()
-        .then((stats) => {
-          setPortfoliosCreated(stats.portfoliosCreated);
-          setVisits(stats.visits);
-        })
-        .catch((err) => {
-          console.error("Failed to load global stats", err);
-        });
-    }
-  }, [profile.username]);
 
-  // Increment site visit on demo home (throttled per browser per 12 hours via localStorage)
-  useEffect(() => {
-    const isDemo = isDemoUsername(profile.username);
-    if (!isDemo || typeof window === "undefined") return;
-    incrementSiteVisit().catch((err) => console.error("Failed to increment site visit", err));
-  }, [profile.username]);
 
   const handleFollow = async () => {
     if (following) return;
@@ -185,11 +164,6 @@ const PortfolioHomeContent = () => {
                     {following ? "Following" : "Follow"}
                   </button>
                 </div>
-                {portfoliosCreated !== null && isDemoUsername(profile.username) && (
-                  <span className="text-xs text-muted-foreground/80">
-                    {portfoliosCreated} creators have built portfolios with this app.
-                  </span>
-                )}
                 {(() => {
                   const isDemo = isDemoUsername(profile.username);
                   const gh = profile.github_url || (isDemo ? DEMO_SOCIAL_LINKS.github : null);
@@ -497,31 +471,6 @@ const PortfolioHomeContent = () => {
               <Link to={`/u/${profile.username || ""}/blog`} className="inline-flex items-center gap-2 text-primary hover:underline text-sm font-medium">
                 Read more <ArrowRight size={14} />
               </Link>
-            </div>
-          </div>
-        </section>
-      )}
-
-      {/* Demo counters when viewing Developer portfolio at /u/Developer */}
-      {isDemoUsername(profile.username) && (
-        <section className="py-12 bg-card/30 border-t border-border/50">
-          <div className="container-narrow">
-            <div className="text-center space-y-4">
-              <h2 className="text-2xl font-heading font-bold text-foreground">Platform Statistics</h2>
-              <div className="flex flex-wrap items-center justify-center gap-8 text-sm">
-                {visits !== null && (
-                  <div className="glass rounded-xl px-6 py-4 border border-border/50">
-                    <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Total Site Visits</p>
-                    <p className="text-2xl font-heading font-bold text-primary">{visits.toLocaleString()}</p>
-                  </div>
-                )}
-                {portfoliosCreated !== null && (
-                  <div className="glass rounded-xl px-6 py-4 border border-border/50">
-                    <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Total Portfolios Created</p>
-                    <p className="text-2xl font-heading font-bold text-primary">{portfoliosCreated.toLocaleString()}</p>
-                  </div>
-                )}
-              </div>
             </div>
           </div>
         </section>
