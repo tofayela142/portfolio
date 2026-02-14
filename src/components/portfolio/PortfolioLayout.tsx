@@ -1,6 +1,6 @@
 import { useEffect, useState, ReactNode, createContext, useContext, useMemo } from "react";
 import { useParams, Link, useLocation } from "react-router-dom";
-import { getProfileByUsername, getTheme, isDemoUsername } from "@/lib/firestore";
+import { getProfileByUsername, getTheme, isDemoUsername, getGlobalStats } from "@/lib/firestore";
 import { User } from "lucide-react";
 
 export interface PortfolioProfile {
@@ -72,6 +72,7 @@ const PortfolioLayout = ({ children, forceUsername }: PortfolioLayoutProps) => {
   const [theme, setTheme] = useState<ThemeSettings | null>(null);
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
+  const [globalStats, setGlobalStats] = useState<{ visits: number; portfoliosCreated: number } | null>(null);
   const location = useLocation();
 
   useEffect(() => {
@@ -111,6 +112,10 @@ const PortfolioLayout = ({ children, forceUsername }: PortfolioLayoutProps) => {
               setLoading(false);
             })
             .catch(() => setLoading(false));
+          // Load platform-wide stats for footer (visits, portfoliosCreated)
+          getGlobalStats()
+            .then((s) => setGlobalStats(s))
+            .catch(() => {});
         } else {
           setNotFound(true);
           setLoading(false);
@@ -204,10 +209,30 @@ const PortfolioLayout = ({ children, forceUsername }: PortfolioLayoutProps) => {
         <main className="flex-1 pt-16">{children}</main>
 
         <footer className="border-t border-border/50 bg-card/30 py-6 px-4 text-center space-y-1">
-          <p className="text-sm text-muted-foreground">
-            © {new Date().getFullYear()} {profile.full_name}. All rights reserved.
-          </p>
-          <p className="text-xs text-muted-foreground/60">Developed by Sheikh Torikul Islam</p>
+          <div className="max-w-6xl mx-auto flex flex-col md:flex-row items-center justify-between gap-3">
+            <div className="text-left">
+              <p className="text-sm text-muted-foreground">
+                © {new Date().getFullYear()} {profile.full_name}. All rights reserved.
+              </p>
+              <p className="text-xs text-muted-foreground/60">Developed by Sheikh Torikul Islam</p>
+            </div>
+            <div className="text-right">
+              {globalStats ? (
+                <div className="flex items-center gap-6 justify-center md:justify-end">
+                  <div className="text-xs text-muted-foreground/80">
+                    <div className="font-semibold text-primary">{globalStats.visits.toLocaleString()}</div>
+                    <div>Site visits</div>
+                  </div>
+                  <div className="text-xs text-muted-foreground/80">
+                    <div className="font-semibold text-primary">{globalStats.portfoliosCreated.toLocaleString()}</div>
+                    <div>Portfolios created</div>
+                  </div>
+                </div>
+              ) : (
+                <div className="text-xs text-muted-foreground/70">Platform statistics unavailable</div>
+              )}
+            </div>
+          </div>
         </footer>
       </div>
     </PortfolioContext.Provider>
