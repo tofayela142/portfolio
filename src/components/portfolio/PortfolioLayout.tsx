@@ -1,6 +1,6 @@
 import { useEffect, useState, ReactNode, createContext, useContext, useMemo } from "react";
 import { useParams, Link, useLocation } from "react-router-dom";
-import { getProfileByUsername, getTheme, isDemoUsername, getGlobalStats } from "@/lib/firestore";
+import { getProfileByUsername, getTheme, isDemoUsername, getGlobalStats, incrementSiteVisit } from "@/lib/firestore";
 import { User } from "lucide-react";
 
 export interface PortfolioProfile {
@@ -116,6 +116,10 @@ const PortfolioLayout = ({ children, forceUsername }: PortfolioLayoutProps) => {
           getGlobalStats()
             .then((s) => setGlobalStats(s))
             .catch(() => {});
+          // Increment global site visits (throttled inside incrementSiteVisit)
+          try {
+            incrementSiteVisit().catch(() => {});
+          } catch {}
         } else {
           setNotFound(true);
           setLoading(false);
@@ -208,6 +212,27 @@ const PortfolioLayout = ({ children, forceUsername }: PortfolioLayoutProps) => {
 
         <main className="flex-1 pt-16">{children}</main>
 
+        {/* Platform Statistics (same structure as Home / Developer page) */}
+        {globalStats && (
+          <section className="py-12 bg-card/30 border-t border-border/50">
+            <div className="container-narrow">
+              <div className="text-center mb-6">
+                <h2 className="text-2xl font-heading font-bold text-foreground">Platform Statistics</h2>
+              </div>
+              <div className="flex flex-wrap items-center justify-center gap-8 text-sm">
+                <div className="glass rounded-xl px-6 py-4 border border-border/50">
+                  <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Total Site Visits</p>
+                  <p className="text-2xl font-heading font-bold text-primary">{globalStats.visits.toLocaleString()}</p>
+                </div>
+                <div className="glass rounded-xl px-6 py-4 border border-border/50">
+                  <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Total Portfolios Created</p>
+                  <p className="text-2xl font-heading font-bold text-primary">{globalStats.portfoliosCreated.toLocaleString()}</p>
+                </div>
+              </div>
+            </div>
+          </section>
+        )}
+
         <footer className="border-t border-border/50 bg-card/30 py-6 px-4 text-center space-y-1">
           <div className="max-w-6xl mx-auto flex flex-col md:flex-row items-center justify-between gap-3">
             <div className="text-left">
@@ -215,22 +240,6 @@ const PortfolioLayout = ({ children, forceUsername }: PortfolioLayoutProps) => {
                 © {new Date().getFullYear()} {profile.full_name}. All rights reserved.
               </p>
               <p className="text-xs text-muted-foreground/60">Developed by Sheikh Torikul Islam</p>
-            </div>
-            <div className="text-right">
-              {globalStats ? (
-                <div className="flex items-center gap-6 justify-center md:justify-end">
-                  <div className="text-xs text-muted-foreground/80">
-                    <div className="font-semibold text-primary">{globalStats.visits.toLocaleString()}</div>
-                    <div>Site visits</div>
-                  </div>
-                  <div className="text-xs text-muted-foreground/80">
-                    <div className="font-semibold text-primary">{globalStats.portfoliosCreated.toLocaleString()}</div>
-                    <div>Portfolios created</div>
-                  </div>
-                </div>
-              ) : (
-                <div className="text-xs text-muted-foreground/70">Platform statistics unavailable</div>
-              )}
             </div>
           </div>
         </footer>
