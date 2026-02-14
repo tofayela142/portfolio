@@ -316,23 +316,22 @@ const PortfolioHomeContent = () => {
                     <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center shrink-0 mt-0.5">
                       <Briefcase size={20} className="text-primary" />
                     </div>
-                    <div className="min-w-0 flex-1 space-y-1">
-                      {/* Line 1: Position Title (White, Bold, Base) */}
-                      <h3 className="font-heading font-semibold text-white text-base">{exp.position}</h3>
+                    <div className="min-w-0 flex-1 space-y-2">
+                      {/* Title: Position at Company (Time) */}
+                      <h3 className="font-heading font-semibold text-white text-base">
+                        {exp.position} at {exp.company}
+                        {(exp.start_date || exp.end_date) && (
+                          <span className="font-normal text-muted-foreground ml-1">
+                            ({exp.start_date && new Date(exp.start_date).toLocaleDateString("en", { month: "short", year: "numeric" })}
+                            {exp.end_date && ` – ${exp.is_current ? "Present" : new Date(exp.end_date).toLocaleDateString("en", { month: "short", year: "numeric" })}`})
+                          </span>
+                        )}
+                      </h3>
                       
-                      {/* Line 2: Organization Name (Cyan, Medium) */}
-                      <p className="text-sm font-medium text-primary">{exp.company}</p>
+                      {/* Location if available */}
+                      {exp.location && <p className="text-xs text-primary">{exp.location}</p>}
                       
-                      {/* Line 3: Meta - Dates + Location (Muted Gray, Small) */}
-                      {(exp.start_date || exp.end_date || exp.location) && (
-                        <p className="text-sm text-muted-foreground">
-                          {exp.start_date && new Date(exp.start_date).toLocaleDateString("en", { month: "short", year: "numeric" })}
-                          {exp.end_date && ` – ${exp.is_current ? "Present" : new Date(exp.end_date).toLocaleDateString("en", { month: "short", year: "numeric" })}`}
-                          {exp.location && ` • ${exp.location}`}
-                        </p>
-                      )}
-                      
-                      {/* Line 4: Description (Normal color, readable) */}
+                      {/* Description */}
                       {exp.description && <p className="text-sm text-slate-300 leading-relaxed">{exp.description}</p>}
                     </div>
                   </div>
