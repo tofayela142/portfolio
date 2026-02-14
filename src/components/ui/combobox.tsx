@@ -23,7 +23,7 @@ export function Combobox({
   className = "",
 }: ComboboxProps) {
   const [isOpen, setIsOpen] = useState(false);
-  const [inputValue, setInputValue] = useState(value);
+  const [inputValue, setInputValue] = useState(value || "");
   const [filteredSuggestions, setFilteredSuggestions] = useState<string[]>([]);
   const [highlightedIndex, setHighlightedIndex] = useState(-1);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -31,13 +31,14 @@ export function Combobox({
 
   // Filter suggestions based on input
   useEffect(() => {
-    if (!inputValue.trim()) {
+    const trimmedInput = (inputValue || "").trim();
+    if (!trimmedInput) {
       setFilteredSuggestions(suggestions);
       setHighlightedIndex(-1);
       return;
     }
 
-    const query = inputValue.toLowerCase();
+    const query = trimmedInput.toLowerCase();
     const filtered = suggestions.filter((s) =>
       s.toLowerCase().includes(query)
     );
@@ -58,6 +59,11 @@ export function Combobox({
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
+
+  // Sync inputValue when value prop changes from outside
+  useEffect(() => {
+    setInputValue(value || "");
+  }, [value]);
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setInputValue(e.target.value);
@@ -89,9 +95,9 @@ export function Combobox({
         e.preventDefault();
         if (highlightedIndex >= 0) {
           selectSuggestion(filteredSuggestions[highlightedIndex]);
-        } else if (inputValue.trim()) {
+        } else if ((inputValue || "").trim()) {
           // Accept custom input
-          onValueChange(inputValue.trim());
+          onValueChange((inputValue || "").trim());
           setIsOpen(false);
         }
         break;
@@ -99,8 +105,8 @@ export function Combobox({
         if (highlightedIndex >= 0) {
           e.preventDefault();
           selectSuggestion(filteredSuggestions[highlightedIndex]);
-        } else if (inputValue.trim()) {
-          onValueChange(inputValue.trim());
+        } else if ((inputValue || "").trim()) {
+          onValueChange((inputValue || "").trim());
           setIsOpen(false);
         }
         break;
@@ -176,7 +182,7 @@ export function Combobox({
       )}
 
       {/* No suggestions message */}
-      {isOpen && inputValue.trim() && filteredSuggestions.length === 0 && (
+      {isOpen && (inputValue || "").trim() && filteredSuggestions.length === 0 && (
         <div className="absolute top-full mt-1 w-full bg-secondary border border-border rounded-lg shadow-lg z-50 p-3">
           <p className="text-xs text-muted-foreground text-center">
             No suggestions found. Press Enter to use "{inputValue}"
