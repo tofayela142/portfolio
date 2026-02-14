@@ -389,11 +389,11 @@ const PortfolioHomeContent = () => {
                       <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center">
                         <IconComp size={20} className="text-primary" />
                       </div>
-                      <h4 className="font-heading font-semibold text-foreground">{group.group_name}</h4>
+                      <h4 className="font-heading font-semibold text-primary">{group.group_name}</h4>
                     </div>
                     <div className="flex flex-wrap gap-2">
                       {(group.skills || []).map((skill: string) => (
-                        <span key={skill} className="px-3 py-1 text-xs rounded-lg border border-border/50 text-muted-foreground bg-secondary/50">{skill}</span>
+                        <span key={skill} className="px-3 py-1 text-xs rounded-full border border-primary/50 text-primary bg-primary/5">{skill}</span>
                       ))}
                     </div>
                   </motion.div>
@@ -436,11 +436,11 @@ const PortfolioHomeContent = () => {
                       </a>
                     )}
                   </div>
-                  <h3 className="text-lg font-heading font-semibold text-foreground mb-2">{project.title}</h3>
+                  <h3 className="text-lg font-heading font-semibold text-white mb-2">{project.title}</h3>
                   <p className="text-sm text-muted-foreground line-clamp-2 mb-4 flex-1">{project.description}</p>
                   <div className="flex flex-wrap gap-1.5">
                     {(project.tech_stack || []).map((tech: string) => (
-                      <span key={tech} className="px-2 py-0.5 text-xs rounded border border-border/50 text-muted-foreground">{tech}</span>
+                      <span key={tech} className="px-2.5 py-1 text-xs rounded-full border border-primary/50 text-primary/80 bg-primary/5">{tech}</span>
                     ))}
                   </div>
                 </motion.div>
@@ -482,7 +482,7 @@ const PortfolioHomeContent = () => {
                           <span key={tag} className="px-2 py-0.5 text-xs rounded-full bg-primary/10 text-primary border border-primary/20">{tag}</span>
                         ))}
                       </div>
-                      <h3 className="font-heading font-semibold text-foreground mb-2 text-lg">{post.title}</h3>
+                      <h3 className="font-heading font-semibold text-white mb-2 text-lg">{post.title}</h3>
                       <p className="text-sm text-muted-foreground line-clamp-2 mb-4">{post.excerpt}</p>
                       <div className="flex items-center gap-4 text-xs text-muted-foreground/60">
                         <span className="inline-flex items-center gap-1"><Calendar size={12} /> {new Date(post.created_at).toLocaleDateString("en", { month: "short", day: "numeric", year: "numeric" })}</span>

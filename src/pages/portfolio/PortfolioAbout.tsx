@@ -119,10 +119,10 @@ const PortfolioAboutContent = () => {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 {skillGroups.map((group) => (
                   <div key={group.id} className="p-4 rounded-lg bg-secondary">
-                    <h4 className="font-medium text-foreground mb-2">{group.group_name}</h4>
+                    <h4 className="font-medium text-primary mb-2">{group.group_name}</h4>
                     <div className="flex flex-wrap gap-1.5">
                       {(group.skills || []).map((skill: string) => (
-                        <span key={skill} className="px-2 py-0.5 text-xs rounded bg-primary/10 text-primary">{skill}</span>
+                        <span key={skill} className="px-2.5 py-0.5 text-xs rounded-full border border-primary/50 text-primary bg-primary/5">{skill}</span>
                       ))}
                     </div>
                   </div>

@@ -24,14 +24,14 @@ const BlogCard = ({ post, index }: BlogCardProps) => {
           {post.tags.map((tag) => (
             <span
               key={tag}
-              className="px-2 py-0.5 text-xs rounded-md bg-primary/10 text-primary border border-primary/20"
+              className="px-2.5 py-0.5 text-xs rounded-full bg-primary/10 text-primary border border-primary/50"
             >
               {tag}
             </span>
           ))}
         </div>
 
-        <h3 className="text-lg font-heading font-semibold text-foreground group-hover:text-primary transition-colors mb-2">
+        <h3 className="text-lg font-heading font-semibold text-white group-hover:text-primary transition-colors mb-2">
           {post.title}
         </h3>
 

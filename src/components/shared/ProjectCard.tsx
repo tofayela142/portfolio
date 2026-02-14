@@ -49,7 +49,7 @@ const ProjectCard = ({ project, index }: ProjectCardProps) => {
           </div>
         </div>
 
-        <h3 className="text-lg font-heading font-semibold text-foreground group-hover:text-primary transition-colors mb-2">
+        <h3 className="text-lg font-heading font-semibold text-white group-hover:text-primary transition-colors mb-2">
           {project.title}
         </h3>
 
@@ -61,7 +61,7 @@ const ProjectCard = ({ project, index }: ProjectCardProps) => {
           {project.techStack.slice(0, 4).map((tech) => (
             <span
               key={tech}
-              className="px-2 py-0.5 text-xs rounded-md bg-secondary text-muted-foreground"
+              className="px-2.5 py-0.5 text-xs rounded-full border border-primary/50 text-primary/80 bg-primary/5"
             >
               {tech}
             </span>
