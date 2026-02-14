@@ -234,14 +234,10 @@ const PortfolioLayout = ({ children, forceUsername }: PortfolioLayoutProps) => {
         )}
 
         <footer className="border-t border-border/50 bg-card/30 py-6 px-4 text-center space-y-1">
-          <div className="max-w-6xl mx-auto flex flex-col md:flex-row items-center justify-between gap-3">
-            <div className="text-left">
-              <p className="text-sm text-muted-foreground">
-                © {new Date().getFullYear()} {profile.full_name}. All rights reserved.
-              </p>
-              <p className="text-xs text-muted-foreground/60">Developed by Sheikh Torikul Islam</p>
-            </div>
-          </div>
+          <p className="text-sm text-muted-foreground">
+            © {new Date().getFullYear()} {profile.full_name}. All rights reserved.
+          </p>
+          <p className="text-xs text-muted-foreground/60">Developed by Sheikh Torikul Islam</p>
         </footer>
       </div>
     </PortfolioContext.Provider>
