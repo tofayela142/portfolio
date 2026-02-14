@@ -53,6 +53,11 @@ const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
             <br />
             You need to verify your email before accessing the admin dashboard.
           </p>
+          <div className="bg-amber-500/10 border border-amber-500/30 rounded-lg p-3 mb-6">
+            <p className="text-xs text-amber-100">
+              💡 <strong>Tip:</strong> If you don&apos;t see the email, please check your <strong>Spam</strong> or <strong>Promotions</strong> folder and mark it as "Not spam".
+            </p>
+          </div>
           <p className="text-xs text-muted-foreground mb-6">
             After you verify, refresh this page or sign in again to continue.
           </p>
