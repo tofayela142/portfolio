@@ -11,7 +11,15 @@ const PortfolioProjectsContent = () => {
   const [activeCategory, setActiveCategory] = useState("all");
 
   useEffect(() => {
-    getProjects(profile.id, true).then(setProjects);
+    (async () => {
+      try {
+        const list = await getProjects(profile.id, true);
+        setProjects(list);
+      } catch (err: any) {
+        console.error("Failed to load projects for profile:", profile.id, err?.message || err);
+        setProjects([]);
+      }
+    })();
   }, [profile.id]);
 
   const categories = ["all", ...Array.from(new Set(projects.map((p) => p.category)))];

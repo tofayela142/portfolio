@@ -199,10 +199,26 @@ const sub = (userId: string) => ({
 
 export async function getProjects(userId: string, onlyPublished = false): Promise<any[]> {
   const coll = sub(userId).projects();
-  const snap = onlyPublished
-    ? await getDocs(query(coll, where("status", "==", "published"), orderBy("created_at", "desc")))
-    : await getDocs(query(coll, orderBy("created_at", "desc")));
-  return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+  try {
+    const snap = onlyPublished
+      ? await getDocs(query(coll, where("status", "==", "published"), orderBy("created_at", "desc")))
+      : await getDocs(query(coll, orderBy("created_at", "desc")));
+    return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+  } catch (err: any) {
+    // Log the failure (often due to missing composite index) and fallback to client-side filtering
+    console.error("getProjects query failed for:", `profiles/${userId}/projects`, { onlyPublished, error: err?.message || err });
+    try {
+      // Fallback: fetch without where/orderBy and do client-side filter/sort
+      const snap = await getDocs(sub(userId).projects());
+      let docs = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+      if (onlyPublished) docs = docs.filter((d) => d.status === "published");
+      docs.sort((a, b) => (new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime()));
+      return docs;
+    } catch (e: any) {
+      console.error("getProjects fallback failed for:", `profiles/${userId}/projects`, e?.message || e);
+      return [];
+    }
+  }
 }
 
 /** Get featured projects - projects marked as featured (true) by user */
@@ -247,16 +263,19 @@ export async function addProject(userId: string, data: DocumentData): Promise<st
     created_at: new Date().toISOString(),
     updated_at: new Date().toISOString(),
   });
+  console.debug("addProject wrote to:", `profiles/${userId}/projects/${ref.id}`);
   return ref.id;
 }
 
 export async function updateProject(userId: string, projectId: string, data: Partial<DocumentData>): Promise<void> {
   const ref = doc(db, PROFILES, userId, "projects", projectId);
   await updateDoc(ref, { ...data, updated_at: new Date().toISOString() });
+  console.debug("updateProject wrote to:", `profiles/${userId}/projects/${projectId}`, data);
 }
 
 export async function deleteProject(userId: string, projectId: string): Promise<void> {
   await deleteDoc(doc(db, PROFILES, userId, "projects", projectId));
+  console.debug("deleteProject removed:", `profiles/${userId}/projects/${projectId}`);
 }
 
 // Posts
