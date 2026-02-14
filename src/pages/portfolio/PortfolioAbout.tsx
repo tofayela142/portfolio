@@ -39,27 +39,30 @@ const PortfolioAboutContent = () => {
               </h2>
               <div className="space-y-4">
                 {education.map((edu) => (
-                  <div key={edu.id} className="border-l-2 border-primary/30 pl-6">
-                    <div className="flex items-start justify-between">
-                      <div>
-                        <h3 className="font-heading font-semibold text-foreground">{edu.degree}</h3>
-                        <p className="text-primary text-sm">{edu.institution}</p>
-                        {(edu.fieldOfStudy || edu.field_of_study) && <p className="text-sm text-muted-foreground">{edu.fieldOfStudy || edu.field_of_study}</p>}
-                      </div>
-                      <div className="text-right text-sm text-muted-foreground">
-                        {edu.startYear && edu.endYear && (
-                          <p>{edu.startYear} - {edu.endYear}</p>
-                        )}
-                        {edu.start_date && edu.end_date && (
-                          <p>{new Date(edu.start_date).getFullYear()} - {new Date(edu.end_date).getFullYear()}</p>
-                        )}
-                      </div>
-                    </div>
+                  <div key={edu.id} className="border-l-2 border-primary/30 pl-6 space-y-1">
+                    {/* Line 1: Degree Title (Bold, Larger) */}
+                    <h3 className="font-heading font-bold text-foreground text-base">{edu.degree}</h3>
+                    
+                    {/* Line 2: University Name */}
+                    <p className="text-primary text-sm">{edu.institution}</p>
+                    
+                    {/* Line 3: Start Year – End Year */}
+                    <p className="text-xs text-muted-foreground/70">
+                      {edu.startYear && edu.endYear && `${edu.startYear} – ${edu.endYear}`}
+                      {edu.start_date && edu.end_date && `${new Date(edu.start_date).getFullYear()} – ${new Date(edu.end_date).getFullYear()}`}
+                    </p>
+                    
+                    {/* Line 4: CGPA (if exists) */}
                     {edu.cgpa && (
-                      <p className="text-sm text-primary mt-1">CGPA: {edu.cgpa.toFixed(2)}</p>
+                      <p className="text-xs text-muted-foreground">CGPA: {edu.cgpa.toFixed(2)}</p>
                     )}
+                    
+                    {/* Line 5: Field of Study (if exists and no others) */}
+                    {(edu.fieldOfStudy || edu.field_of_study) && !edu.others && <p className="text-xs text-muted-foreground">{edu.fieldOfStudy || edu.field_of_study}</p>}
+                    
+                    {/* Line 5 alt: Other information (if exists) */}
                     {edu.others && (
-                      <p className="text-sm text-muted-foreground mt-1">{edu.others}</p>
+                      <p className="text-xs text-muted-foreground">{edu.others}</p>
                     )}
                   </div>
                 ))}
@@ -74,10 +77,24 @@ const PortfolioAboutContent = () => {
               </h2>
               <div className="space-y-4">
                 {experience.map((exp) => (
-                  <div key={exp.id} className="border-l-2 border-primary/30 pl-6">
-                    <h3 className="font-heading font-semibold text-foreground">{exp.position}</h3>
+                  <div key={exp.id} className="border-l-2 border-primary/30 pl-6 space-y-1">
+                    {/* Line 1: Position Title (Bold, Larger) */}
+                    <h3 className="font-heading font-bold text-foreground text-base">{exp.position}</h3>
+                    
+                    {/* Line 2: Organization Name */}
                     <p className="text-primary text-sm">{exp.company} {exp.location && `• ${exp.location}`}</p>
-                    {exp.description && <p className="text-sm text-muted-foreground mt-1">{exp.description}</p>}
+                    
+                    {/* Line 3: Start Date – End Date */}
+                    {(exp.start_date || exp.end_date) && (
+                      <p className="text-xs text-muted-foreground/70">
+                        {exp.start_date && new Date(exp.start_date).toLocaleDateString("en", { month: "short", year: "numeric" })}
+                        {" – "}
+                        {exp.is_current ? "Present" : exp.end_date ? new Date(exp.end_date).toLocaleDateString("en", { month: "short", year: "numeric" }) : ""}
+                      </p>
+                    )}
+                    
+                    {/* Line 4: Description */}
+                    {exp.description && <p className="text-xs text-muted-foreground">{exp.description}</p>}
                   </div>
                 ))}
               </div>
