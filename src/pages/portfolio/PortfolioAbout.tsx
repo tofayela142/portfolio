@@ -39,31 +39,14 @@ const PortfolioAboutContent = () => {
               </h2>
               <div className="space-y-4">
                 {education.map((edu) => (
-                  <div key={edu.id} className="border-l-2 border-primary/30 pl-6 space-y-1">
-                    {/* Line 1: Degree Title (Bold, Larger) */}
-                    <h3 className="font-heading font-bold text-foreground text-base">{edu.degree}</h3>
-                    
-                    {/* Line 2: University Name */}
-                    <p className="text-primary text-sm">{edu.institution}</p>
-                    
-                    {/* Line 3: Start Year – End Year */}
-                    <p className="text-xs text-muted-foreground/70">
-                      {edu.startYear && edu.endYear && `${edu.startYear} – ${edu.endYear}`}
-                      {edu.start_date && edu.end_date && `${new Date(edu.start_date).getFullYear()} – ${new Date(edu.end_date).getFullYear()}`}
+                  <div key={edu.id} className="border-l-2 border-primary/30 pl-6">
+                    <p className="text-sm text-foreground">
+                      {edu.degree}
+                      {(edu.fieldOfStudy || edu.field_of_study) && ` in ${edu.fieldOfStudy || edu.field_of_study}`}
+                      {edu.institution && ` from ${edu.institution}`}
+                      {(edu.startYear || edu.endYear) && ` and ${edu.startYear || (edu.start_date && new Date(edu.start_date).getFullYear())}${edu.endYear ? ` – ${edu.endYear}` : ""}`}
+                      {edu.cgpa && ` and CGPA: ${edu.cgpa.toFixed(2)}`}
                     </p>
-                    
-                    {/* Line 4: CGPA (if exists) */}
-                    {edu.cgpa && (
-                      <p className="text-xs text-muted-foreground">CGPA: {edu.cgpa.toFixed(2)}</p>
-                    )}
-                    
-                    {/* Line 5: Field of Study (if exists and no others) */}
-                    {(edu.fieldOfStudy || edu.field_of_study) && !edu.others && <p className="text-xs text-muted-foreground">{edu.fieldOfStudy || edu.field_of_study}</p>}
-                    
-                    {/* Line 5 alt: Other information (if exists) */}
-                    {edu.others && (
-                      <p className="text-xs text-muted-foreground">{edu.others}</p>
-                    )}
                   </div>
                 ))}
               </div>

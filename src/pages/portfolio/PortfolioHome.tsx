@@ -281,30 +281,14 @@ const PortfolioHomeContent = () => {
                     <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center shrink-0 mt-0.5">
                       <GraduationCap size={20} className="text-primary" />
                     </div>
-                    <div className="min-w-0 flex-1 space-y-1">
-                      {/* Line 1: Degree Title (Bold, Larger) */}
-                      <h3 className="font-heading font-bold text-foreground text-base leading-snug">{edu.degree}</h3>
-                      
-                      {/* Line 2: University Name */}
-                      <p className="text-primary text-sm">{edu.institution}</p>
-                      
-                      {/* Line 3: Start Year – End Year */}
-                      {(edu.startYear || edu.start_date) && (
-                        <p className="text-xs text-muted-foreground/70">
-                          {edu.startYear || (edu.start_date && new Date(edu.start_date).getFullYear())}
-                          {(edu.startYear && edu.endYear) && " – "}
-                          {edu.endYear || (edu.end_date && new Date(edu.end_date).getFullYear()) || (edu.startYear ? "Present" : "")}
-                        </p>
-                      )}
-                      
-                      {/* Line 4: CGPA (if exists) */}
-                      {edu.cgpa && <p className="text-xs text-muted-foreground">CGPA: {edu.cgpa.toFixed(2)}</p>}
-                      
-                      {/* Line 5: Field of Study (if exists and no others) */}
-                      {(edu.fieldOfStudy || edu.field_of_study) && !edu.others && <p className="text-xs text-muted-foreground">{edu.fieldOfStudy || edu.field_of_study}</p>}
-                      
-                      {/* Line 5 alt: Other information (if exists) */}
-                      {edu.others && <p className="text-xs text-muted-foreground">{edu.others}</p>}
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm text-foreground">
+                        {edu.degree}
+                        {(edu.fieldOfStudy || edu.field_of_study) && ` in ${edu.fieldOfStudy || edu.field_of_study}`}
+                        {edu.institution && ` from ${edu.institution}`}
+                        {(edu.startYear || edu.endYear) && ` and ${edu.startYear || (edu.start_date && new Date(edu.start_date).getFullYear())}${edu.endYear ? ` – ${edu.endYear}` : ""}`}
+                        {edu.cgpa && ` and CGPA: ${edu.cgpa.toFixed(2)}`}
+                      </p>
                     </div>
                   </div>
                 </motion.div>
