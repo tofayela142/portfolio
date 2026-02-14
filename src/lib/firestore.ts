@@ -241,14 +241,28 @@ export async function getFeaturedProjects(userId: string, count: number): Promis
 
 /** Get recent projects (latest published, max count) - for portfolio homepage */
 export async function getRecentProjects(userId: string, count: number = 4): Promise<any[]> {
-  const q = query(
-    sub(userId).projects(),
-    where("status", "==", "published"),
-    orderBy("created_at", "desc"),
-    limit(count)
-  );
-  const snap = await getDocs(q);
-  return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+  try {
+    const q = query(
+      sub(userId).projects(),
+      where("status", "==", "published"),
+      orderBy("created_at", "desc"),
+      limit(count)
+    );
+    const snap = await getDocs(q);
+    return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+  } catch (err: any) {
+    console.error("getRecentProjects query failed for:", `profiles/${userId}/projects`, { count, error: err?.message || err });
+    try {
+      const snap = await getDocs(sub(userId).projects());
+      let docs = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+      docs = docs.filter((d) => d.status === "published");
+      docs.sort((a, b) => (new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime()));
+      return docs.slice(0, count);
+    } catch (e: any) {
+      console.error("getRecentProjects fallback failed for:", `profiles/${userId}/projects`, e?.message || e);
+      return [];
+    }
+  }
 }
 
 export async function getProject(userId: string, projectId: string): Promise<any | null> {
