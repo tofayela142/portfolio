@@ -149,17 +149,16 @@ const Dashboard = () => {
                     <div className="w-9 h-9 rounded-lg bg-primary/10 flex items-center justify-center shrink-0 mt-0.5">
                       <Briefcase size={18} className="text-primary" />
                     </div>
-                    <div className="min-w-0 flex-1">
-                      <h3 className="font-heading font-semibold text-foreground text-sm">
-                        {exp.position} at {exp.company}
-                        {(exp.start_date || exp.end_date) && (
-                          <span className="font-normal text-muted-foreground/60 ml-1">
-                            ({exp.start_date && new Date(exp.start_date).toLocaleDateString("en", { month: "short", year: "numeric" })}
-                            {exp.end_date && ` – ${exp.is_current ? "Present" : new Date(exp.end_date).toLocaleDateString("en", { month: "short", year: "numeric" })}`})
-                          </span>
-                        )}
-                      </h3>
-                      {exp.location && <p className="text-xs text-primary mt-1">{exp.location}</p>}
+                    <div className="min-w-0">
+                      <h3 className="font-heading font-semibold text-foreground text-sm">{exp.position}</h3>
+                      <p className="text-primary text-xs">{exp.company}{exp.location && ` • ${exp.location}`}</p>
+                      {(exp.start_date || exp.end_date) && (
+                        <p className="text-xs text-muted-foreground/60 mt-1">
+                          {exp.start_date && new Date(exp.start_date).toLocaleDateString("en", { month: "short", year: "numeric" })}
+                          {" – "}
+                          {exp.is_current ? "Present" : exp.end_date ? new Date(exp.end_date).toLocaleDateString("en", { month: "short", year: "numeric" }) : ""}
+                        </p>
+                      )}
                     </div>
                   </div>
                 </motion.div>
