@@ -16,6 +16,7 @@ import {
   type DocumentData,
 } from "firebase/firestore";
 import { db } from "./firebase";
+import { auth } from "./firebase";
 
 const PROFILES = "profiles";
 const MESSAGES = "messages";
@@ -39,6 +40,7 @@ export interface ProfileData {
   updated_at?: string;
   portfolio_published?: boolean;
   portfolioCreated?: boolean; // set true on first save from dashboard; used to increment portfoliosCreated
+  lastVisitTimestamp?: number; // timestamp of last visit for 12h visit throttling across browsers
 }
 
 // Demo portfolio owner at "/" (home page). Try "Developer" first; fallback "Devloper" for existing data.
@@ -538,17 +540,45 @@ export async function getGlobalStats(): Promise<{ visits: number; portfoliosCrea
   return { visits, portfoliosCreated };
 }
 
-/** Increment total site visits (call on portfolio page load, throttle max once per browser per 12 hours via localStorage) */
+/** Increment total site visits (throttle max once per user per 12 hours across all browsers) */
 export async function incrementSiteVisit(): Promise<void> {
   if (typeof window === "undefined") return;
-  const key = "portfolio_site_visit_timestamp";
-  const lastVisit = localStorage.getItem(key);
+  
   const now = Date.now();
   const twelveHours = 12 * 60 * 60 * 1000;
+  const user = auth.currentUser;
 
-  if (lastVisit) {
-    const timeSinceLastVisit = now - parseInt(lastVisit, 10);
-    if (timeSinceLastVisit < twelveHours) return;
+  // For authenticated users: throttle per user across all browsers
+  if (user) {
+    try {
+      const userRef = doc(db, PROFILES, user.uid);
+      const userSnap = await getDoc(userRef);
+      
+      if (userSnap.exists()) {
+        const lastVisitTimestamp = userSnap.data().lastVisitTimestamp;
+        if (lastVisitTimestamp) {
+          const timeSinceLastVisit = now - lastVisitTimestamp;
+          if (timeSinceLastVisit < twelveHours) return; // Throttled, don't count
+        }
+      }
+      
+      // Update user's last visit timestamp for throttling across browsers
+      await updateDoc(userRef, { lastVisitTimestamp: now }).catch(() => {
+        // If profile update fails, still continue to increment global stats
+      });
+    } catch (err) {
+      console.error("Failed to update user visit timestamp:", err);
+    }
+  } else {
+    // For anonymous users: use browser-based throttle
+    const key = "portfolio_site_visit_timestamp_anon";
+    const lastVisit = localStorage.getItem(key);
+    
+    if (lastVisit) {
+      const timeSinceLastVisit = now - parseInt(lastVisit, 10);
+      if (timeSinceLastVisit < twelveHours) return;
+    }
+    localStorage.setItem(key, now.toString());
   }
 
   try {
@@ -562,7 +592,6 @@ export async function incrementSiteVisit(): Promise<void> {
       // Document doesn't exist, create it
       await setDoc(ref, { visits: 1, portfoliosCreated: 0 });
     }
-    localStorage.setItem(key, now.toString());
   } catch (err) {
     console.error("Failed to increment site visit:", err);
   }
