@@ -14,6 +14,7 @@ const PortfolioProjectsContent = () => {
     (async () => {
       try {
         const list = await getProjects(profile.id, true);
+        console.debug("getProjects fetched:", `profiles/${profile.id}/projects`, { count: list.length, ids: list.map((p) => p.id) });
         setProjects(list);
       } catch (err: any) {
         console.error("Failed to load projects for profile:", profile.id, err?.message || err);

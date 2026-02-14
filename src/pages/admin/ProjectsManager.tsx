@@ -48,13 +48,13 @@ const ProjectsManager = () => {
         const { id, ...rest } = payload;
         await updateProject(user.uid, id!, rest);
         setProjects((prev) => prev.map((p) => (p.id === id ? { ...p, ...rest } : p)));
-        toast({ title: "Project updated!" });
+        toast({ title: "Project updated!", description: `Wrote to profiles/${user.uid}/projects/${id}` });
         setEditing(null);
       } else {
         const { id, ...rest } = payload;
         const newId = await addProject(user.uid, rest);
         setProjects((prev) => [{ id: newId, ...rest, created_at: new Date().toISOString() }, ...prev]);
-        toast({ title: "Project created!" });
+        toast({ title: "Project created!", description: `Wrote to profiles/${user.uid}/projects/${newId}` });
         setEditing(null);
       }
     } catch (err: any) {
@@ -77,6 +77,7 @@ const ProjectsManager = () => {
     try {
       await updateProject(user!.uid, id, { status: newStatus });
       setProjects((prev) => prev.map((p) => (p.id === id ? { ...p, status: newStatus } : p)));
+      toast({ title: newStatus === "published" ? "Published" : "Unpublished", description: `Updated profiles/${user!.uid}/projects/${id} -> status=${newStatus}` });
     } catch (err: any) {
       toast({ title: "Error", description: err?.message, variant: "destructive" });
     }
