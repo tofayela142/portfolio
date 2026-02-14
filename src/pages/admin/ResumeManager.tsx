@@ -37,7 +37,7 @@ const ResumeManager = () => {
 
     switch (activeTab) {
       case "education": newItem = { ...newItem, institution: "", status: "", department: "", startYear: new Date().getFullYear(), endYear: new Date().getFullYear(), cgpa: null, others: "" }; break;
-      case "experience": newItem = { ...newItem, company: "", position: "", location: "" }; break;
+      case "experience": newItem = { ...newItem, company: "", position: "", location: "", start_date: "", end_date: "", is_current: false, description: "" }; break;
       case "skill_groups": newItem = { ...newItem, group_name: "", skills: [] }; break;
       case "languages": newItem = { ...newItem, language_name: "", proficiency: "intermediate" }; break;
       case "achievements": newItem = { ...newItem, title: "", description: "" }; break;
@@ -118,10 +118,21 @@ const ResumeManager = () => {
         );
       case "experience":
         return (
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <input value={item.company} onChange={(e) => updateItem(item.id, "company", e.target.value)} className={inputClass} placeholder="Company" />
-            <input value={item.position} onChange={(e) => updateItem(item.id, "position", e.target.value)} className={inputClass} placeholder="Position" />
-            <input value={item.location || ""} onChange={(e) => updateItem(item.id, "location", e.target.value)} className={inputClass} placeholder="Location" />
+          <div className="space-y-3">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <input value={item.company} onChange={(e) => updateItem(item.id, "company", e.target.value)} className={inputClass} placeholder="Company" />
+              <input value={item.position} onChange={(e) => updateItem(item.id, "position", e.target.value)} className={inputClass} placeholder="Position" />
+              <input value={item.location || ""} onChange={(e) => updateItem(item.id, "location", e.target.value)} className={inputClass} placeholder="Location" />
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <input type="date" value={item.start_date || ""} onChange={(e) => updateItem(item.id, "start_date", e.target.value)} className={inputClass} placeholder="Start Date" />
+              <input type="date" value={item.end_date || ""} onChange={(e) => updateItem(item.id, "end_date", e.target.value)} className={inputClass} placeholder="End Date" disabled={item.is_current} />
+              <label className="flex items-center gap-2 px-3 py-2">
+                <input type="checkbox" checked={item.is_current || false} onChange={(e) => updateItem(item.id, "is_current", e.target.checked)} className="w-4 h-4 rounded" />
+                <span className="text-sm text-muted-foreground">Currently working</span>
+              </label>
+            </div>
+            <textarea value={item.description || ""} onChange={(e) => updateItem(item.id, "description", e.target.value)} className={`${inputClass} resize-none`} rows={2} placeholder="Description (what did you do?)" />
           </div>
         );
       case "skill_groups":
