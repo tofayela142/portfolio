@@ -162,16 +162,11 @@ export async function setProfile(userId: string, data: Partial<ProfileData>, use
       payload.portfolioCreated = true;
     }
     await updateDoc(ref, payload);
-    // Increment portfoliosCreated only when user first creates/publishes from dashboard (not on signup)
-    if (!hadPortfolioCreated) {
-      const statsRef = doc(db, STATS, "global");
-      await setDoc(statsRef, { portfoliosCreated: increment(1) }, { merge: true });
-    }
   } else {
     if (payload.username_lower == null && payload.username != null) {
       payload.username_lower = String(payload.username).trim().toLowerCase() || null;
     }
-    await setDoc(ref, { user_id: userId, created_at: new Date().toISOString(), portfolio_published: false, portfolioCreated: false, ...payload });
+    await setDoc(ref, { user_id: userId, created_at: new Date().toISOString(), portfolio_published: false, portfolioCreated: true, ...payload });
   }
 }
 
@@ -543,10 +538,10 @@ export async function getGlobalStats(): Promise<{ visits: number; portfoliosCrea
   return { visits, portfoliosCreated };
 }
 
-/** Increment total site visits (call on home page "/" load, throttle max once per browser per 12 hours via localStorage) */
+/** Increment total site visits (call on portfolio page load, throttle max once per browser per 12 hours via localStorage) */
 export async function incrementSiteVisit(): Promise<void> {
   if (typeof window === "undefined") return;
-  const key = "demo_site_visit_timestamp";
+  const key = "portfolio_site_visit_timestamp";
   const lastVisit = localStorage.getItem(key);
   const now = Date.now();
   const twelveHours = 12 * 60 * 60 * 1000;
@@ -556,7 +551,34 @@ export async function incrementSiteVisit(): Promise<void> {
     if (timeSinceLastVisit < twelveHours) return;
   }
 
-  const ref = doc(db, STATS, "global");
-  await setDoc(ref, { visits: increment(1) }, { merge: true });
-  localStorage.setItem(key, now.toString());
+  try {
+    const ref = doc(db, STATS, "global");
+    // Check if stats doc exists
+    const snap = await getDoc(ref);
+    if (snap.exists()) {
+      // Document exists, safe to increment
+      await updateDoc(ref, { visits: increment(1) });
+    } else {
+      // Document doesn't exist, create it
+      await setDoc(ref, { visits: 1, portfoliosCreated: 0 });
+    }
+    localStorage.setItem(key, now.toString());
+  } catch (err) {
+    console.error("Failed to increment site visit:", err);
+  }
+}
+
+/** Increment portfolio creation count when a new account is created */
+export async function incrementPortfolioCreationCount(): Promise<void> {
+  try {
+    const ref = doc(db, STATS, "global");
+    const snap = await getDoc(ref);
+    if (snap.exists()) {
+      await updateDoc(ref, { portfoliosCreated: increment(1) });
+    } else {
+      await setDoc(ref, { portfoliosCreated: 1, visits: 0 });
+    }
+  } catch (err) {
+    console.error("Failed to increment portfolio creation count:", err);
+  }
 }

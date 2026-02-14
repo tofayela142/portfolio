@@ -9,7 +9,7 @@ import {
   onAuthStateChanged,
 } from "firebase/auth";
 import { auth } from "@/lib/firebase";
-import { setProfile, isUsernameAvailable } from "@/lib/firestore";
+import { setProfile, isUsernameAvailable, incrementPortfolioCreationCount } from "@/lib/firestore";
 import { useToast } from "@/hooks/use-toast";
 import Layout from "@/components/layout/Layout";
 import { z } from "zod";
@@ -84,6 +84,8 @@ const Auth = () => {
           linkedin_url: null,
           email_public: null,
         });
+        // Count new portfolio creation on signup
+        await incrementPortfolioCreationCount();
         toast({
           title: "Account created!",
           description: "Please check your email to verify your account before logging in.",
