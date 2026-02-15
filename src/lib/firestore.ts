@@ -537,20 +537,41 @@ export async function getGlobalStats(): Promise<{ visits: number; portfoliosCrea
     const statsRef = doc(db, STATS, "global");
     const statsSnap = await getStatsDoc(statsRef);
     const visits = typeof statsSnap.visits === "number" ? statsSnap.visits : 0;
+    console.log("[getGlobalStats] Visits from stats doc:", visits);
 
     // Count actual users from profiles collection - either marked with portfolioCreated=true OR have a username set
-    console.log("[getGlobalStats] Counting users with portfolios...");
-    const allProfilesRef = collection(db, PROFILES);
-    const snapshot = await getDocs(allProfilesRef);
-    
-    // Count profiles that have been created (have username or portfolioCreated flag)
-    const portfoliosCreated = snapshot.docs.filter(doc => {
-      const data = doc.data();
-      return data.username || data.portfolioCreated === true;
-    }).length;
+    console.log("[getGlobalStats] Attempting to count users with portfolios...");
+    try {
+      const allProfilesRef = collection(db, PROFILES);
+      console.log("[getGlobalStats] Fetching all profiles from collection:", PROFILES);
+      
+      const snapshot = await getDocs(allProfilesRef);
+      console.log("[getGlobalStats] Snapshot received, total docs:", snapshot.size);
+      
+      // Count profiles that have been created (have username or portfolioCreated flag)
+      const portfoliosCreated = snapshot.docs.filter(doc => {
+        const data = doc.data();
+        const hasUsername = !!data.username;
+        const hasPortfolioFlag = data.portfolioCreated === true;
+        if (hasUsername || hasPortfolioFlag) {
+          console.log(`[getGlobalStats] Counting profile: ${data.username || data.user_id}, portfolioCreated=${hasPortfolioFlag}`);
+        }
+        return hasUsername || hasPortfolioFlag;
+      }).length;
 
-    console.log("[getGlobalStats] Loaded stats:", { visits, portfoliosCreated });
-    return { visits, portfoliosCreated };
+      console.log("[getGlobalStats] Total portfolios counted:", portfoliosCreated);
+      console.log("[getGlobalStats] Loaded stats:", { visits, portfoliosCreated });
+      return { visits, portfoliosCreated };
+    } catch (profilesErr) {
+      console.error("[getGlobalStats] Error counting profiles:", profilesErr);
+      console.error("[getGlobalStats] Error details:", {
+        message: (profilesErr as any).message,
+        code: (profilesErr as any).code,
+        stack: (profilesErr as any).stack,
+      });
+      // Fallback to returning just visits if profiles read fails
+      return { visits, portfoliosCreated: 0 };
+    }
   } catch (err) {
     console.error("[getGlobalStats] Failed to fetch global stats:", err);
     return { visits: 0, portfoliosCreated: 0 };
@@ -665,11 +686,15 @@ export async function getAllPortfolioUsers(): Promise<
   try {
     console.log("[getAllPortfolioUsers] Fetching all users...");
     const allProfilesRef = collection(db, PROFILES);
+    console.log("[getAllPortfolioUsers] Getting docs from:", PROFILES);
+    
     const snapshot = await getDocs(allProfilesRef);
+    console.log("[getAllPortfolioUsers] Snapshot received, total docs:", snapshot.size);
     
     const users = snapshot.docs
       .map((doc) => {
         const data = doc.data() as ProfileData;
+        console.log(`[getAllPortfolioUsers] Processing doc: ${doc.id}, username: ${data.username}`);
         return {
           username: data.username || "",
           full_name: data.full_name || "Unknown",
@@ -679,10 +704,14 @@ export async function getAllPortfolioUsers(): Promise<
       .filter((u) => u.username) // Only include users with usernames
       .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()); // Sort by newest first
 
-    console.log(`[getAllPortfolioUsers] Fetched ${users.length} users`);
+    console.log(`[getAllPortfolioUsers] Fetched and filtered ${users.length} users`);
     return users;
   } catch (err) {
     console.error("[getAllPortfolioUsers] Failed to fetch users:", err);
+    console.error("[getAllPortfolioUsers] Error details:", {
+      message: (err as any).message,
+      code: (err as any).code,
+    });
     return [];
   }
 }
