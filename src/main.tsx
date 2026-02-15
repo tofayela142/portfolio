@@ -1,5 +1,6 @@
 import { createRoot } from "react-dom/client";
 import "./index.css";
+import { incrementSiteVisit } from "./lib/firestore";
 
 const hasFirebaseEnv =
   !!import.meta.env.VITE_FIREBASE_API_KEY &&
@@ -28,5 +29,9 @@ if (!hasFirebaseEnv) {
 } else {
   import("./App.tsx").then(({ default: App }) => {
     createRoot(rootEl).render(<App />);
+    // Attempt to record a site visit on initial app load. This covers
+    // direct landings to the root and deep links so visits are counted
+    // even when `PortfolioLayout` isn't mounted yet.
+    incrementSiteVisit().catch((e) => console.warn("incrementSiteVisit failed on app start:", e));
   });
 }
