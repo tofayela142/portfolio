@@ -233,7 +233,7 @@ const PortfolioLayout = ({ children, forceUsername }: PortfolioLayoutProps) => {
         <main className="flex-1 pt-16">{children}</main>
 
         {/* Platform Statistics (same structure as Home / Developer page) */}
-        {globalStats && (
+        {globalStats && isDemoUsername(username || "") && (
           <section className="py-12 bg-card/30 border-t border-border/50">
             <div className="container-narrow">
               <div className="text-center mb-6">
