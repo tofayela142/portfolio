@@ -533,15 +533,38 @@ export async function incrementPortfolioFollow(userId: string): Promise<void> {
 
 export async function getGlobalStats(): Promise<{ visits: number; portfoliosCreated: number }> {
   try {
-    const ref = doc(db, STATS, "global");
-    const snap = await getDoc(ref);
-    const data = snap.data() || {};
-    const visits = typeof data.visits === "number" ? data.visits : (typeof (data as any).siteVisits === "number" ? (data as any).siteVisits : 0);
-    const portfoliosCreated = typeof data.portfoliosCreated === "number" ? data.portfoliosCreated : (typeof (data as any).portfolioCount === "number" ? (data as any).portfolioCount : 0);
-    console.log("[getGlobalStats] Loaded stats:", { visits, portfoliosCreated });
+    // Get visit count from stats doc
+    const statsRef = doc(db, STATS, "global");
+    const statsSnap = await getStatsDoc(statsRef);
+    const visits = typeof statsSnap.visits === "number" ? statsSnap.visits : 0;
+
+    // Count actual users with portfolios from profiles collection (source of truth)
+    console.log("[getGlobalStats] Counting users with portfolioCreated=true...");
+    const q = query(
+      collection(db, PROFILES),
+      where("portfolioCreated", "==", true)
+    );
+    const snapshot = await getDocs(q);
+    const portfoliosCreated = snapshot.size; // Real count of users with portfolios
+
+    console.log("[getGlobalStats] Loaded stats:", { visits, portfoliosCreated: portfoliosCreated });
     return { visits, portfoliosCreated };
   } catch (err) {
     console.error("[getGlobalStats] Failed to fetch global stats:", err);
+    return { visits: 0, portfoliosCreated: 0 };
+  }
+}
+
+/** Helper to safely get stats doc with backward compatibility */
+async function getStatsDoc(ref: any) {
+  try {
+    const snap = await getDoc(ref);
+    const data = snap.data() || {};
+    return {
+      visits: typeof data.visits === "number" ? data.visits : (typeof (data as any).siteVisits === "number" ? (data as any).siteVisits : 0),
+      portfoliosCreated: typeof data.portfoliosCreated === "number" ? data.portfoliosCreated : (typeof (data as any).portfolioCount === "number" ? (data as any).portfolioCount : 0),
+    };
+  } catch {
     return { visits: 0, portfoliosCreated: 0 };
   }
 }
