@@ -42,9 +42,10 @@ const PortfolioHomeContent = () => {
 
   useEffect(() => {
     const uid = profile.id;
-    getRecentProjects(uid, 4).then(setProjects);
+    // Show 6 recent items on the portfolio home (rest available on full pages)
+    getRecentProjects(uid, 6).then(setProjects);
     getProjects(uid, true).then(setAllProjects);
-    getPosts(uid, true).then((d) => setPosts(d.slice(0, 3)));
+    getPosts(uid, true).then((d) => setPosts(d.slice(0, 6)));
     getResumeSection(uid, "education").then(setEducation);
     getResumeSection(uid, "experience").then(setExperience);
     getResumeSection(uid, "skill_groups").then(setSkillGroups);
@@ -458,7 +459,7 @@ const PortfolioHomeContent = () => {
                       <h3 className="font-heading font-semibold text-white mb-2 text-lg">{post.title}</h3>
                       <p className="text-sm text-muted-foreground line-clamp-2 mb-4">{post.excerpt}</p>
                       <div className="flex items-center gap-4 text-xs text-muted-foreground/60">
-                        <span className="inline-flex items-center gap-1"><Calendar size={12} /> {new Date(post.created_at).toLocaleDateString("en", { month: "short", day: "numeric", year: "numeric" })}</span>
+                        <span className="inline-flex items-center gap-1"><Calendar size={12} /> {new Date(post.created_at || post.published_at || post.updated_at || Date.now()).toLocaleDateString("en", { month: "short", day: "numeric", year: "numeric" })}</span>
                         <span className="inline-flex items-center gap-1"><Clock size={12} /> {post.reading_time || "5 min read"}</span>
                       </div>
                     </div>
