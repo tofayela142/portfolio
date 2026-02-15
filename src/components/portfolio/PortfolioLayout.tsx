@@ -83,20 +83,8 @@ const PortfolioLayout = ({ children, forceUsername }: PortfolioLayoutProps) => {
           const p = { ...data, username: data.username ?? username } as PortfolioProfile;
           setProfile(p);
 
-          // SEO: dynamic title and meta description
-          const titleBase = p.full_name || p.username;
-          document.title = titleBase ? `${titleBase}'s Portfolio` : "Portfolio";
-
-          const description = (p.headline || p.bio || `${titleBase}'s personal developer portfolio`).toString();
-          if (typeof document !== "undefined") {
-            let meta = document.querySelector('meta[name="description"]') as HTMLMetaElement | null;
-            if (!meta) {
-              meta = document.createElement("meta");
-              meta.name = "description";
-              document.head.appendChild(meta);
-            }
-            meta.content = description;
-          }
+          // profile state set; metadata will be applied by a dedicated effect
+          // (avoid manipulating document here so the logic is centralized)
 
           getTheme(data.id)
             .then((themeData) => {
@@ -130,6 +118,23 @@ const PortfolioLayout = ({ children, forceUsername }: PortfolioLayoutProps) => {
         setLoading(false);
       });
   }, [username]);
+
+  // Update document title and meta description whenever profile changes
+  useEffect(() => {
+    if (!profile) return;
+    if (typeof document === "undefined") return;
+    const name = profile.full_name || profile.username;
+    document.title = `${name} | Portfolio`;
+
+    const description = `${name}'s professional portfolio showcasing projects, experience, and skills.`;
+    let meta = document.querySelector('meta[name="description"]') as HTMLMetaElement | null;
+    if (!meta) {
+      meta = document.createElement("meta");
+      meta.name = "description";
+      document.head.appendChild(meta);
+    }
+    meta.content = description;
+  }, [profile]);
 
   // Build theme style overrides (must be before early returns)
   const themeStyle = useMemo(() => {
