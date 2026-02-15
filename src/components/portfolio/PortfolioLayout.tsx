@@ -104,7 +104,8 @@ const PortfolioLayout = ({ children, forceUsername }: PortfolioLayoutProps) => {
           // Load platform-wide stats for footer (visits, portfoliosCreated)
           getGlobalStats()
             .then((s) => {
-              console.log("[PortfolioLayout] Global stats loaded:", s);
+              console.log("[PortfolioLayout] Global stats loaded:", JSON.stringify(s));
+              console.log("[PortfolioLayout] portfoliosCreated value:", s.portfoliosCreated);
               setGlobalStats(s);
             })
             .catch((err) => {
@@ -129,10 +130,21 @@ const PortfolioLayout = ({ children, forceUsername }: PortfolioLayoutProps) => {
       try {
         await incrementSiteVisit();
         const updated = await getGlobalStats();
+        console.log("[PortfolioLayout] Updated stats from navigation:", JSON.stringify(updated));
+        console.log("[PortfolioLayout] Setting globalStats with portfoliosCreated:", updated.portfoliosCreated);
         setGlobalStats(updated);
-      } catch {}
+      } catch (err) {
+        console.error("[PortfolioLayout] Error refreshing stats on navigation:", err);
+      }
     })();
   }, [username, location.pathname]);
+
+  // Debug effect: log globalStats whenever it changes
+  useEffect(() => {
+    if (globalStats) {
+      console.log("[PortfolioLayout] globalStats state changed:", JSON.stringify(globalStats));
+    }
+  }, [globalStats]);
 
   // Update document title and meta description whenever profile changes
   useEffect(() => {
