@@ -246,7 +246,9 @@ const PortfolioLayout = ({ children, forceUsername }: PortfolioLayoutProps) => {
 
         {/* Platform Statistics (same structure as Home / Developer page) */}
         {globalStats && isDemoUsername(username || "") && (
-          <section className="py-12 bg-card/30 border-t border-border/50">
+          <>
+            {console.log("[PortfolioLayout RENDER] About to render stats with portfoliosCreated:", globalStats.portfoliosCreated)}
+            <section className="py-12 bg-card/30 border-t border-border/50">
             <div className="container-narrow">
               <div className="text-center mb-6">
                 <h2 className="text-2xl font-heading font-bold text-foreground">Platform Statistics</h2>
@@ -272,6 +274,7 @@ const PortfolioLayout = ({ children, forceUsername }: PortfolioLayoutProps) => {
               </div>
             </div>
           </section>
+          </>
         )}
 
         <footer className="border-t border-border/50 bg-card/30 py-6 px-4 text-center space-y-1">

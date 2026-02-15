@@ -21,6 +21,8 @@ const AllUsers = () => {
     const fetchUsers = async () => {
       try {
         const fetchedUsers = await getAllPortfolioUsers();
+        console.log('[AllUsers] fetchedUsers count:', fetchedUsers.length);
+        console.log('[AllUsers] fetchedUsers sample:', fetchedUsers.slice(0, 8));
         setUsers(fetchedUsers);
       } catch (err) {
         console.error("[AllUsers] Error fetching users:", err);
