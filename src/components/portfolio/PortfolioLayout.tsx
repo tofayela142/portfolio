@@ -104,10 +104,6 @@ const PortfolioLayout = ({ children, forceUsername }: PortfolioLayoutProps) => {
           getGlobalStats()
             .then((s) => setGlobalStats(s))
             .catch(() => {});
-          // Increment global site visits (throttled inside incrementSiteVisit)
-          try {
-            incrementSiteVisit().catch(() => {});
-          } catch {}
         } else {
           setNotFound(true);
           setLoading(false);
@@ -118,6 +114,19 @@ const PortfolioLayout = ({ children, forceUsername }: PortfolioLayoutProps) => {
         setLoading(false);
       });
   }, [username]);
+
+  // Count a visit on every navigation within the portfolio (counts multiple visits
+  // by the same user/device). Refresh the global stats after incrementing.
+  useEffect(() => {
+    if (!username) return;
+    (async () => {
+      try {
+        await incrementSiteVisit();
+        const updated = await getGlobalStats();
+        setGlobalStats(updated);
+      } catch {}
+    })();
+  }, [username, location.pathname]);
 
   // Update document title and meta description whenever profile changes
   useEffect(() => {
