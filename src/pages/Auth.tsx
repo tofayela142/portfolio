@@ -83,6 +83,8 @@ const Auth = () => {
           github_url: null,
           linkedin_url: null,
           email_public: null,
+          portfolioCreated: true,
+          created_at: new Date().toISOString(),
         });
         // Count new portfolio creation on signup
         console.log(`[Auth] New signup: ${validated.username} (${newUser.uid}). Incrementing portfolio count...`);

@@ -538,16 +538,18 @@ export async function getGlobalStats(): Promise<{ visits: number; portfoliosCrea
     const statsSnap = await getStatsDoc(statsRef);
     const visits = typeof statsSnap.visits === "number" ? statsSnap.visits : 0;
 
-    // Count actual users with portfolios from profiles collection (source of truth)
-    console.log("[getGlobalStats] Counting users with portfolioCreated=true...");
-    const q = query(
-      collection(db, PROFILES),
-      where("portfolioCreated", "==", true)
-    );
-    const snapshot = await getDocs(q);
-    const portfoliosCreated = snapshot.size; // Real count of users with portfolios
+    // Count actual users from profiles collection - either marked with portfolioCreated=true OR have a username set
+    console.log("[getGlobalStats] Counting users with portfolios...");
+    const allProfilesRef = collection(db, PROFILES);
+    const snapshot = await getDocs(allProfilesRef);
+    
+    // Count profiles that have been created (have username or portfolioCreated flag)
+    const portfoliosCreated = snapshot.docs.filter(doc => {
+      const data = doc.data();
+      return data.username || data.portfolioCreated === true;
+    }).length;
 
-    console.log("[getGlobalStats] Loaded stats:", { visits, portfoliosCreated: portfoliosCreated });
+    console.log("[getGlobalStats] Loaded stats:", { visits, portfoliosCreated });
     return { visits, portfoliosCreated };
   } catch (err) {
     console.error("[getGlobalStats] Failed to fetch global stats:", err);
@@ -662,12 +664,9 @@ export async function getAllPortfolioUsers(): Promise<
 > {
   try {
     console.log("[getAllPortfolioUsers] Fetching all users...");
-    const q = query(
-      collection(db, PROFILES),
-      where("portfolioCreated", "==", true),
-      orderBy("created_at", "desc")
-    );
-    const snapshot = await getDocs(q);
+    const allProfilesRef = collection(db, PROFILES);
+    const snapshot = await getDocs(allProfilesRef);
+    
     const users = snapshot.docs
       .map((doc) => {
         const data = doc.data() as ProfileData;
@@ -677,7 +676,8 @@ export async function getAllPortfolioUsers(): Promise<
           created_at: data.created_at || new Date().toISOString(),
         };
       })
-      .filter((u) => u.username); // Only include users with usernames
+      .filter((u) => u.username) // Only include users with usernames
+      .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()); // Sort by newest first
 
     console.log(`[getAllPortfolioUsers] Fetched ${users.length} users`);
     return users;
