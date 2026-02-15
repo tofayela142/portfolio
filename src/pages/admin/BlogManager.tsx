@@ -6,6 +6,36 @@ import { uploadBlogImage } from "@/lib/storage";
 import { useToast } from "@/hooks/use-toast";
 import { Plus, Trash2, Save, Eye, EyeOff, Image as ImageIcon } from "lucide-react";
 
+// Convert Bangla and other non-ASCII text to transliterated slug (e.g. "আগামী" -> "agami")
+function generateSlug(title: string): string {
+  // Bangla to English transliteration map (common Bangla phonemes)
+  const banglaMap: Record<string, string> = {
+    'আ': 'a', 'অ': 'o', 'ই': 'i', 'ঈ': 'ee', 'উ': 'u', 'ঊ': 'oo', 'ঋ': 'ri',
+    'এ': 'e', 'ঐ': 'oi', 'ও': 'o', 'ঔ': 'ou',
+    'ক': 'k', 'খ': 'kh', 'গ': 'g', 'ঘ': 'gh', 'ঙ': 'ng',
+    'চ': 'ch', 'ছ': 'chh', 'জ': 'j', 'ঝ': 'jh', 'ঞ': 'ny',
+    'ট': 't', 'ঠ': 'th', 'ড': 'd', 'ঢ': 'dh', 'ণ': 'n',
+    'ত': 't', 'থ': 'th', 'দ': 'd', 'ধ': 'dh', 'ন': 'n',
+    'প': 'p', 'ফ': 'ph', 'ব': 'b', 'ভ': 'bh', 'ম': 'm',
+    'য': 'y', 'র': 'r', 'ল': 'l', 'শ': 'sh', 'ষ': 'sh', 'স': 's', 'হ': 'h',
+    'ড়': 'd', 'ঢ়': 'dh', 'য়': 'y', 'ৎ': 't',
+    'ঃ': 'h', 'ঁ': 'n', '়': '',
+  };
+  
+  let transliterated = '';
+  for (const char of title) {
+    transliterated += banglaMap[char] || char;
+  }
+  
+  // Convert to lowercase, replace spaces and non-ASCII with hyphens
+  return transliterated
+    .toLowerCase()
+    .replace(/\s+/g, '-')
+    .replace(/[^a-z0-9-]/g, '')
+    .replace(/-+/g, '-')
+    .replace(/^-|-$/g, '') || 'untitled';
+}
+
 interface PostForm {
   id?: string;
   title: string;
@@ -45,7 +75,7 @@ const BlogManager = () => {
   const handleSave = async () => {
     if (!editing || !user) return;
     setSaving(true);
-    const slug = editing.slug || editing.title.toLowerCase().replace(/\s+/g, "-").replace(/[^a-z0-9-]/g, "");
+    const slug = editing.slug || generateSlug(editing.title);
     const basePayload = { ...editing, slug, user_id: user.uid };
 
     try {

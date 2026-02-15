@@ -1,7 +1,7 @@
 import { useEffect, useState, ReactNode, createContext, useContext, useMemo } from "react";
 import { useParams, Link, useLocation, useNavigate } from "react-router-dom";
 import { getProfileByUsername, getTheme, isDemoUsername, getGlobalStats, incrementSiteVisit } from "@/lib/firestore";
-import { User, Users } from "lucide-react";
+import { User, Users, Menu, X } from "lucide-react";
 
 export interface PortfolioProfile {
   id: string;
@@ -73,6 +73,7 @@ const PortfolioLayout = ({ children, forceUsername }: PortfolioLayoutProps) => {
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
   const [globalStats, setGlobalStats] = useState<{ visits: number; portfoliosCreated: number } | null>(null);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -224,6 +225,7 @@ const PortfolioLayout = ({ children, forceUsername }: PortfolioLayoutProps) => {
               </span>
             </Link>
 
+            {/* Desktop Navigation */}
             <div className="hidden md:flex items-center gap-1">
               {navLinks.map((link) => (
                 <Link
@@ -239,7 +241,41 @@ const PortfolioLayout = ({ children, forceUsername }: PortfolioLayoutProps) => {
                 </Link>
               ))}
             </div>
+
+            {/* Mobile Menu Toggle */}
+            <button
+              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+              className="md:hidden p-2 rounded-lg hover:bg-secondary transition-colors"
+            >
+              {mobileMenuOpen ? (
+                <X size={20} className="text-foreground" />
+              ) : (
+                <Menu size={20} className="text-foreground" />
+              )}
+            </button>
           </div>
+
+          {/* Mobile Navigation Dropdown */}
+          {mobileMenuOpen && (
+            <div className="md:hidden border-t border-border/50 bg-card/50 backdrop-blur-sm">
+              <div className="container-narrow py-2">
+                {navLinks.map((link) => (
+                  <Link
+                    key={link.to}
+                    to={link.to}
+                    onClick={() => setMobileMenuOpen(false)}
+                    className={`block px-4 py-2 text-sm font-medium rounded-lg transition-all ${
+                      location.pathname === link.to
+                        ? "text-primary bg-primary/10"
+                        : "text-muted-foreground hover:text-foreground hover:bg-secondary"
+                    }`}
+                  >
+                    {link.label}
+                  </Link>
+                ))}
+              </div>
+            </div>
+          )}
         </nav>
 
         <main className="flex-1 pt-16">{children}</main>
