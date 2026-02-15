@@ -102,8 +102,13 @@ const PortfolioLayout = ({ children, forceUsername }: PortfolioLayoutProps) => {
             .catch(() => setLoading(false));
           // Load platform-wide stats for footer (visits, portfoliosCreated)
           getGlobalStats()
-            .then((s) => setGlobalStats(s))
-            .catch(() => {});
+            .then((s) => {
+              console.log("[PortfolioLayout] Global stats loaded:", s);
+              setGlobalStats(s);
+            })
+            .catch((err) => {
+              console.error("[PortfolioLayout] Failed to load global stats:", err);
+            });
         } else {
           setNotFound(true);
           setLoading(false);

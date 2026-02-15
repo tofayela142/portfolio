@@ -532,12 +532,18 @@ export async function incrementPortfolioFollow(userId: string): Promise<void> {
 }
 
 export async function getGlobalStats(): Promise<{ visits: number; portfoliosCreated: number }> {
-  const ref = doc(db, STATS, "global");
-  const snap = await getDoc(ref);
-  const data = snap.data() || {};
-  const visits = typeof data.visits === "number" ? data.visits : (typeof (data as any).siteVisits === "number" ? (data as any).siteVisits : 0);
-  const portfoliosCreated = typeof data.portfoliosCreated === "number" ? data.portfoliosCreated : (typeof (data as any).portfolioCount === "number" ? (data as any).portfolioCount : 0);
-  return { visits, portfoliosCreated };
+  try {
+    const ref = doc(db, STATS, "global");
+    const snap = await getDoc(ref);
+    const data = snap.data() || {};
+    const visits = typeof data.visits === "number" ? data.visits : (typeof (data as any).siteVisits === "number" ? (data as any).siteVisits : 0);
+    const portfoliosCreated = typeof data.portfoliosCreated === "number" ? data.portfoliosCreated : (typeof (data as any).portfolioCount === "number" ? (data as any).portfolioCount : 0);
+    console.log("[getGlobalStats] Loaded stats:", { visits, portfoliosCreated });
+    return { visits, portfoliosCreated };
+  } catch (err) {
+    console.error("[getGlobalStats] Failed to fetch global stats:", err);
+    return { visits: 0, portfoliosCreated: 0 };
+  }
 }
 
 /** 
