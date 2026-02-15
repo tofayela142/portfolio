@@ -579,7 +579,7 @@ export async function incrementSiteVisit(): Promise<void> {
     if (lastVisit) {
       const timeSinceLast = now - parseInt(lastVisit, 10);
       if (!isNaN(timeSinceLast) && timeSinceLast < twelveHours) {
-        // Throttled — do not increment
+        console.log(`[incrementSiteVisit] Throttled: ${Math.round(timeSinceLast / 1000 / 60)} min since last visit (need >720 min)`);
         return;
       }
     }
@@ -587,8 +587,8 @@ export async function incrementSiteVisit(): Promise<void> {
     // Record this visit timestamp (so subsequent calls within 12h are throttled)
     try {
       localStorage.setItem(key, now.toString());
+      console.log("[incrementSiteVisit] Recorded visit timestamp");
     } catch (e) {
-      // Ignore localStorage write failures and continue to increment
       console.warn("[incrementSiteVisit] Could not write localStorage:", e);
     }
 
@@ -596,9 +596,13 @@ export async function incrementSiteVisit(): Promise<void> {
     const ref = doc(db, STATS, "global");
     const snap = await getDoc(ref);
     if (snap.exists()) {
+      console.log("[incrementSiteVisit] Incrementing visits. Current:", snap.data().visits);
       await updateDoc(ref, { visits: increment(1) });
+      console.log("[incrementSiteVisit] Successfully incremented visits");
     } else {
+      console.log("[incrementSiteVisit] Creating new stats doc with visits: 1");
       await setDoc(ref, { visits: 1, portfoliosCreated: 0 });
+      console.log("[incrementSiteVisit] Created new stats doc");
     }
   } catch (err) {
     console.error("[incrementSiteVisit] Failed to increment site visit:", err);
@@ -608,14 +612,19 @@ export async function incrementSiteVisit(): Promise<void> {
 /** Increment portfolio creation count when a new account is created */
 export async function incrementPortfolioCreationCount(): Promise<void> {
   try {
+    console.log("[incrementPortfolioCreationCount] Starting...");
     const ref = doc(db, STATS, "global");
     const snap = await getDoc(ref);
     if (snap.exists()) {
+      console.log("[incrementPortfolioCreationCount] Stats doc exists. Current portfoliosCreated:", snap.data().portfoliosCreated);
       await updateDoc(ref, { portfoliosCreated: increment(1) });
+      console.log("[incrementPortfolioCreationCount] Successfully incremented portfoliosCreated");
     } else {
+      console.log("[incrementPortfolioCreationCount] Stats doc doesn't exist. Creating with portfoliosCreated: 1");
       await setDoc(ref, { portfoliosCreated: 1, visits: 0 });
+      console.log("[incrementPortfolioCreationCount] Created new stats doc");
     }
   } catch (err) {
-    console.error("Failed to increment portfolio creation count:", err);
+    console.error("[incrementPortfolioCreationCount] Failed:", err);
   }
 }

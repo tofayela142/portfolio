@@ -85,7 +85,9 @@ const Auth = () => {
           email_public: null,
         });
         // Count new portfolio creation on signup
+        console.log(`[Auth] New signup: ${validated.username} (${newUser.uid}). Incrementing portfolio count...`);
         await incrementPortfolioCreationCount();
+        console.log(`[Auth] Portfolio count incremented for user: ${validated.username}`);
         toast({
           title: "Account created!",
           description: "Please check your email to verify your account before logging in.",
