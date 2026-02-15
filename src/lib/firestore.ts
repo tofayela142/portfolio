@@ -616,7 +616,8 @@ export async function incrementSiteVisit(): Promise<void> {
   if (typeof window === "undefined") return;
 
   const now = Date.now();
-  const twelveHours = 12 * 60 * 60 * 1000;
+  // Client-side throttle window for counting visits (default: 1 hour)
+  const throttleMs = 1 * 60 * 60 * 1000; // 1 hour in milliseconds
   const key = "portfolio_last_visit";
 
   try {
@@ -624,8 +625,8 @@ export async function incrementSiteVisit(): Promise<void> {
     const lastVisit = localStorage.getItem(key);
     if (lastVisit) {
       const timeSinceLast = now - parseInt(lastVisit, 10);
-      if (!isNaN(timeSinceLast) && timeSinceLast < twelveHours) {
-        console.log(`[incrementSiteVisit] Throttled: ${Math.round(timeSinceLast / 1000 / 60)} min since last visit (need >720 min)`);
+      if (!isNaN(timeSinceLast) && timeSinceLast < throttleMs) {
+        console.log(`[incrementSiteVisit] Throttled: ${Math.round(timeSinceLast / 1000 / 60)} min since last visit (need >60 min)`);
         return;
       }
     }
