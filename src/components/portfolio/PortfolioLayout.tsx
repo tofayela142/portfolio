@@ -1,7 +1,7 @@
 import { useEffect, useState, ReactNode, createContext, useContext, useMemo } from "react";
-import { useParams, Link, useLocation } from "react-router-dom";
+import { useParams, Link, useLocation, useNavigate } from "react-router-dom";
 import { getProfileByUsername, getTheme, isDemoUsername, getGlobalStats, incrementSiteVisit } from "@/lib/firestore";
-import { User } from "lucide-react";
+import { User, Users } from "lucide-react";
 
 export interface PortfolioProfile {
   id: string;
@@ -74,6 +74,7 @@ const PortfolioLayout = ({ children, forceUsername }: PortfolioLayoutProps) => {
   const [notFound, setNotFound] = useState(false);
   const [globalStats, setGlobalStats] = useState<{ visits: number; portfoliosCreated: number } | null>(null);
   const location = useLocation();
+  const navigate = useNavigate();
 
   useEffect(() => {
     if (!username) return;
@@ -238,7 +239,7 @@ const PortfolioLayout = ({ children, forceUsername }: PortfolioLayoutProps) => {
               <div className="text-center mb-6">
                 <h2 className="text-2xl font-heading font-bold text-foreground">Platform Statistics</h2>
               </div>
-              <div className="flex flex-wrap items-center justify-center gap-8 text-sm">
+              <div className="flex flex-wrap items-center justify-center gap-8 text-sm mb-8">
                 <div className="glass rounded-xl px-6 py-4 border border-border/50">
                   <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Total Site Visits</p>
                   <p className="text-2xl font-heading font-bold text-primary">{globalStats.visits.toLocaleString()}</p>
@@ -247,6 +248,15 @@ const PortfolioLayout = ({ children, forceUsername }: PortfolioLayoutProps) => {
                   <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Total Portfolios Created</p>
                   <p className="text-2xl font-heading font-bold text-primary">{globalStats.portfoliosCreated.toLocaleString()}</p>
                 </div>
+              </div>
+              <div className="flex justify-center">
+                <button
+                  onClick={() => navigate("/all-users")}
+                  className="inline-flex items-center gap-2 px-6 py-3 bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg font-medium transition-colors"
+                >
+                  <Users size={18} />
+                  All Portfolio Users
+                </button>
               </div>
             </div>
           </section>

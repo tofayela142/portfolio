@@ -628,3 +628,38 @@ export async function incrementPortfolioCreationCount(): Promise<void> {
     console.error("[incrementPortfolioCreationCount] Failed:", err);
   }
 }
+
+/** Fetch all portfolio users sorted by creation date (newest first) */
+export async function getAllPortfolioUsers(): Promise<
+  Array<{
+    username: string;
+    full_name: string;
+    created_at: string;
+  }>
+> {
+  try {
+    console.log("[getAllPortfolioUsers] Fetching all users...");
+    const q = query(
+      collection(db, PROFILES),
+      where("portfolioCreated", "==", true),
+      orderBy("created_at", "desc")
+    );
+    const snapshot = await getDocs(q);
+    const users = snapshot.docs
+      .map((doc) => {
+        const data = doc.data() as ProfileData;
+        return {
+          username: data.username || "",
+          full_name: data.full_name || "Unknown",
+          created_at: data.created_at || new Date().toISOString(),
+        };
+      })
+      .filter((u) => u.username); // Only include users with usernames
+
+    console.log(`[getAllPortfolioUsers] Fetched ${users.length} users`);
+    return users;
+  } catch (err) {
+    console.error("[getAllPortfolioUsers] Failed to fetch users:", err);
+    return [];
+  }
+}
