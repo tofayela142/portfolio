@@ -9,3 +9,10 @@
   to = "/index.html"
   status = 200
   force = true
+
+# Share endpoint: serverless function will return per-user meta tags for social previews
+[[redirects]]
+  from = "/share/:username"
+  to = "/.netlify/functions/share?username=:username"
+  status = 200
+  force = false
