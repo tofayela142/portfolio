@@ -50,7 +50,7 @@ exports.handler = async function (event, context) {
     // Prepare default metadata from profile
     let title = `${profile.full_name || profile.username}`;
     let description = profile.bio || '';
-    let image = profile.avatar_url || (process.env.DEFAULT_OG_IMAGE || '');
+    let image = profile.avatar_url || (process.env.DEFAULT_OG_IMAGE || '/pro.png');
     let canonical = `https://${process.env.SITE_HOST || 'wwwdotmyportfolio.netlify.app'}/u/${username}`;
 
     if (type === 'project') {

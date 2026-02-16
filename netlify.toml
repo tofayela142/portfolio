@@ -16,3 +16,16 @@
   to = "/.netlify/functions/share?username=:username"
   status = 200
   force = false
+
+# Pretty routes for social preview scraping - map to share function with slug & type
+[[redirects]]
+  from = "/u/:username/blog/:slug"
+  to = "/.netlify/functions/share?username=:username&slug=:slug&type=blog"
+  status = 200
+  force = false
+
+[[redirects]]
+  from = "/u/:username/projects/:slug"
+  to = "/.netlify/functions/share?username=:username&slug=:slug&type=project"
+  status = 200
+  force = false
