@@ -44,12 +44,12 @@ const AdminLayout = ({ title = "Admin", children }: Props) => {
       {/* Drawer overlay */}
       <div className={`fixed inset-0 ${mobileOpen ? "pointer-events-auto" : "pointer-events-none"}`} aria-hidden={!mobileOpen}>
         <div
-          className={`absolute inset-0/bg-black/40 transition-opacity z-[60] ${mobileOpen ? "opacity-100" : "opacity-0 pointer-events-none"}`}
+          className={`absolute inset-0 bg-black/40 transition-opacity duration-200 z-[70] ${mobileOpen ? "opacity-100" : "opacity-0 pointer-events-none"}`}
           onClick={() => setMobileOpen(false)}
         />
 
         <aside
-          className={`absolute left-0 top-0 h-full w-full md:w-72 bg-card/95 border-r border-border/70 transform transition-transform z-[61] ${
+          className={`absolute left-0 top-0 h-full w-[85%] md:w-72 max-w-[400px] bg-card/100 backdrop-blur-sm border-r border-border/80 transform transition-transform duration-300 shadow-lg z-[71] ${
             mobileOpen ? "translate-x-0" : "-translate-x-full"
           } flex flex-col`}
           role="dialog"
