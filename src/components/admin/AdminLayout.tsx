@@ -65,7 +65,7 @@ const AdminLayout = ({ children, title }: AdminLayoutProps) => {
             <ChevronLeft size={14} />
             Back to site
           </button>
-          <h2 className="text-lg font-heading font-bold text-gradient">Admin Panel</h2>
+          <h2 className="text-lg font-heading font-bold text-foreground">Admin Panel</h2>
           {profile?.username && (
             <p className="text-xs text-muted-foreground mt-1">@{profile.username}</p>
           )}
@@ -120,7 +120,7 @@ const AdminLayout = ({ children, title }: AdminLayoutProps) => {
           onClick={() => setMobileOpen(false)}
         />
         <div
-          className={`absolute left-0 top-0 h-full w-72 bg-card/30 border-r border-border/50 transform transition-transform z-[9999] ${mobileOpen ? 'translate-x-0 pointer-events-auto' : '-translate-x-full pointer-events-none'} md:static md:translate-x-0`}
+          className={`absolute left-0 top-0 h-full w-72 bg-card/80 border-r border-border/70 transform transition-transform z-[9999] ${mobileOpen ? 'translate-x-0 pointer-events-auto' : '-translate-x-full pointer-events-none'} md:static md:translate-x-0`}
         >
           <div className="p-4 border-b border-border/50 flex items-center justify-between">
             <div>
