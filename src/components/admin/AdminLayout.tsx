@@ -157,7 +157,9 @@ const AdminLayout = ({ children, title }: AdminLayoutProps) => {
             <h1 className="text-lg md:text-2xl font-heading font-bold text-foreground">{title}</h1>
           </div>
         </header>
-        <div className="p-4 md:p-8">{children}</div>
+        <div className="p-4 md:p-8">
+          <div className="w-full max-w-full md:max-w-5xl mx-auto">{children}</div>
+        </div>
       </main>
     </div>
   );

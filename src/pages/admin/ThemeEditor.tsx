@@ -98,10 +98,10 @@ const ThemeEditor = () => {
 
         <div className="glass rounded-xl p-6">
           <h3 className="font-heading font-semibold text-foreground mb-4">Display Mode</h3>
-          <div className="flex gap-3">
+          <div className="flex flex-col sm:flex-row gap-3">
             <button
               onClick={() => setThemeState({ ...theme, mode: "dark" })}
-              className={`flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium transition-all ${
+              className={`w-full sm:w-auto flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium transition-all ${
                 theme.mode === "dark" ? "bg-primary text-primary-foreground" : "glass text-muted-foreground hover:text-foreground"
               }`}
             >
@@ -109,7 +109,7 @@ const ThemeEditor = () => {
             </button>
             <button
               onClick={() => setThemeState({ ...theme, mode: "light" })}
-              className={`flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium transition-all ${
+              className={`w-full sm:w-auto flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium transition-all ${
                 theme.mode === "light" ? "bg-primary text-primary-foreground" : "glass text-muted-foreground hover:text-foreground"
               }`}
             >
@@ -167,7 +167,7 @@ const ThemeEditor = () => {
           </div>
         </div>
 
-        <button onClick={handleSave} disabled={saving} className="inline-flex items-center gap-2 px-6 py-3 rounded-lg bg-primary text-primary-foreground font-medium hover:bg-primary/90 transition-colors disabled:opacity-50">
+        <button onClick={handleSave} disabled={saving} className="w-full sm:w-auto inline-flex items-center gap-2 px-6 py-3 rounded-lg bg-primary text-primary-foreground font-medium hover:bg-primary/90 transition-colors disabled:opacity-50">
           <Save size={18} /> {saving ? "Saving..." : "Save Theme Settings"}
         </button>
       </div>
