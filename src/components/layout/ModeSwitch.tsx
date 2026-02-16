@@ -46,7 +46,8 @@ const ModeSwitch = () => {
   const handleAdminClick = () => {
     setShowTooltip(false);
     if (user) {
-      navigate("/admin");
+      // Force full-page navigation to avoid SPA hooks-order issues when entering admin
+      window.location.href = "/admin";
     } else {
       navigate("/auth");
     }

@@ -44,7 +44,7 @@ const Auth = () => {
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (user) => {
-      if (user) navigate("/admin");
+      if (user) window.location.href = "/admin";
     });
     return () => unsubscribe();
   }, [navigate]);
