@@ -14,6 +14,39 @@ const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
     }
   }, [user, loading, navigate]);
 
+  const handleResend = async () => {
+    if (!user) return;
+    setSendingVerification(true);
+    try {
+      await sendEmailVerification(user);
+      alert("Verification email sent. Please check your inbox.");
+    } catch (err: any) {
+      console.error("Failed to resend verification email", err);
+      alert(err?.message || "Failed to resend verification email.");
+    } finally {
+      setSendingVerification(false);
+    }
+  };
+
+  useEffect(() => {
+    let interval: number | undefined;
+    if (user && !user.emailVerified) {
+      interval = window.setInterval(async () => {
+        try {
+          await user.reload();
+          if (user.emailVerified) {
+            window.location.reload();
+          }
+        } catch (err) {
+          // ignore
+        }
+      }, 4000);
+    }
+    return () => {
+      if (interval) window.clearInterval(interval);
+    };
+  }, [user]);
+
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background">
@@ -28,22 +61,6 @@ const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
   if (!user) return null;
 
   if (!user.emailVerified) {
-    const handleResend = async () => {
-      if (!user) return;
-      setSendingVerification(true);
-      try {
-        await sendEmailVerification(user);
-        // We intentionally use a simple alert here to avoid pulling in extra UI.
-        // The main auth page also informs users to check their email.
-        alert("Verification email sent. Please check your inbox.");
-      } catch (err: any) {
-        console.error("Failed to resend verification email", err);
-        alert(err?.message || "Failed to resend verification email.");
-      } finally {
-        setSendingVerification(false);
-      }
-    };
-
     return (
       <div className="min-h-screen flex items-center justify-center bg-background px-4">
         <div className="max-w-md w-full glass rounded-2xl p-8 text-center">
@@ -59,7 +76,7 @@ const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
             </p>
           </div>
           <p className="text-xs text-muted-foreground mb-6">
-            After you verify, refresh this page or sign in again to continue.
+            After you verify, this page will automatically detect it and continue.
           </p>
           <button
             onClick={handleResend}
