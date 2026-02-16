@@ -68,6 +68,8 @@ const Auth = () => {
       if (isLogin) {
         const validated = loginSchema.parse({ email, password });
         await signInWithEmailAndPassword(auth, validated.email, validated.password);
+        // After sign-in, navigate to admin so ProtectedRoute can show verification state if needed
+        window.location.href = "/admin";
       } else {
         const validated = signupSchema.parse({ email, password, name, username });
         const available = await isUsernameAvailable(validated.username);
@@ -104,7 +106,8 @@ const Auth = () => {
           title: "Account created!",
           description: "Please check your email to verify your account before logging in.",
         });
-        setIsLogin(true);
+        // Redirect to admin so the verification page is shown (ProtectedRoute will detect verification)
+        window.location.href = "/admin";
       }
     } catch (err: any) {
       if (err instanceof z.ZodError) {
