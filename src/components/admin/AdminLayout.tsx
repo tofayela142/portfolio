@@ -54,7 +54,11 @@ const AdminLayout = ({ children, title }: AdminLayoutProps) => {
           <button
             onClick={() => {
               const url = profile?.username ? `/u/${profile.username}` : "/";
-              window.location.href = url;
+              if (typeof window !== "undefined" && window.innerWidth < 768) {
+                window.open(url, "_blank");
+              } else {
+                window.location.href = url;
+              }
             }}
             className="flex items-center gap-2 text-sm text-muted-foreground hover:text-primary transition-colors mb-3"
           >
@@ -110,13 +114,13 @@ const AdminLayout = ({ children, title }: AdminLayoutProps) => {
       </aside>
 
       {/* Mobile sidebar (drawer) */}
-      <div className={`fixed inset-0 md:hidden ${mobileOpen ? '' : 'pointer-events-none'}`} aria-hidden={!mobileOpen}>
+      <div className={`fixed inset-0 md:hidden ${mobileOpen ? 'pointer-events-auto' : 'pointer-events-none'}`} aria-hidden={!mobileOpen}>
         <div
-          className={`absolute inset-0 bg-black/40 transition-opacity z-[9998] ${mobileOpen ? 'opacity-100' : 'opacity-0'}`}
+          className={`absolute inset-0 bg-black/40 transition-opacity z-[9998] ${mobileOpen ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}
           onClick={() => setMobileOpen(false)}
         />
         <div
-          className={`absolute left-0 top-0 h-full w-72 bg-card/30 border-r border-border/50 transform transition-transform z-[9999] ${mobileOpen ? 'translate-x-0' : '-translate-x-full'} md:static md:translate-x-0`}
+          className={`absolute left-0 top-0 h-full w-72 bg-card/30 border-r border-border/50 transform transition-transform z-[9999] ${mobileOpen ? 'translate-x-0 pointer-events-auto' : '-translate-x-full pointer-events-none'} md:static md:translate-x-0`}
         >
           <div className="p-4 border-b border-border/50 flex items-center justify-between">
             <div>
