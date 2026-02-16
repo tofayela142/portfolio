@@ -196,14 +196,15 @@ const AdminLayout = ({ title = "Admin", children }: Props) => {
               Sign Out
             </button>
             {profile?.username && (
-              <Link
-                to={`/u/${profile.username}`}
-                onClick={() => setMobileOpen(false)}
-                className="md:hidden w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-muted-foreground hover:text-primary hover:bg-secondary transition-all"
+              <button
+                onClick={() => {
+                  window.location.href = `/u/${profile.username}`;
+                }}
+                className="md:hidden w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-muted-foreground hover:text-primary hover:bg-secondary transition-all text-left"
               >
                 <Eye size={18} />
                 Preview Portfolio
-              </Link>
+              </button>
             )}
           </nav>
 
