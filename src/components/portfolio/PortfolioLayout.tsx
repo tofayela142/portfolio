@@ -179,10 +179,55 @@ const PortfolioLayout = ({ children, forceUsername }: PortfolioLayoutProps) => {
   const fontImportUrl = theme ? (fontPresetMap[theme.font_preset]?.import || "") : "";
   const isDark = !theme || theme.mode === "dark";
 
+  // Render a skeleton layout while loading to avoid a black flash
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-background">
-        <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+      <div style={{ ...themeStyle, fontFamily: "var(--font-body)" }} className="min-h-screen flex flex-col bg-background text-foreground">
+        <nav className="fixed top-0 left-0 right-0 z-50 glass">
+          <div className="max-w-6xl mx-auto flex items-center justify-between h-16 px-4">
+            <div className="flex items-center gap-2">
+              <div className="w-8 h-8 rounded-full bg-card/60 animate-pulse" />
+              <div className="h-4 w-40 bg-card/60 rounded-md animate-pulse" />
+            </div>
+            <div className="flex items-center gap-2">
+              <div className="h-3 w-14 bg-card/60 rounded-md animate-pulse" />
+              <div className="h-3 w-10 bg-card/60 rounded-md animate-pulse md:hidden" />
+            </div>
+          </div>
+        </nav>
+
+        <main className="flex-1 pt-16">
+          <section className="min-h-[60vh] flex items-center">
+            <div className="container-narrow w-full">
+              <div className="grid grid-cols-1 md:grid-cols-[auto_1fr] gap-10 items-center">
+                <div className="w-48 h-48 md:w-56 md:h-56 rounded-full bg-card/60 animate-pulse" />
+                <div className="space-y-4">
+                  <div className="h-8 w-64 bg-card/60 rounded-md animate-pulse" />
+                  <div className="h-4 w-96 bg-card/60 rounded-md animate-pulse" />
+                  <div className="flex gap-3 mt-4">
+                    <div className="h-10 w-32 bg-card/60 rounded-md animate-pulse" />
+                    <div className="h-10 w-32 bg-card/60 rounded-md animate-pulse" />
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section className="py-4 px-4 md:px-6">
+            <div className="container-narrow">
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
+                {Array.from({ length: 4 }).map((_, i) => (
+                  <div key={i} className="glass rounded-xl px-6 py-4 border border-border/50 animate-pulse" />
+                ))}
+              </div>
+            </div>
+          </section>
+        </main>
+
+        <footer className="border-t border-border/50 bg-card/30 py-6 px-4 text-center space-y-1">
+          <div className="h-4 w-48 bg-card/60 rounded-md mx-auto animate-pulse" />
+          <div className="h-3 w-32 bg-card/50 rounded-md mx-auto animate-pulse" />
+        </footer>
       </div>
     );
   }
@@ -278,7 +323,7 @@ const PortfolioLayout = ({ children, forceUsername }: PortfolioLayoutProps) => {
           )}
         </nav>
 
-        <main className="flex-1 pt-16">{children}</main>
+        <main className={`flex-1 pt-16 transition-opacity duration-500 ${loading ? "opacity-0" : "opacity-100"}`}>{children}</main>
 
         {/* Platform Statistics (same structure as Home / Developer page) */}
         {globalStats && isDemoUsername(username || "") && (

@@ -35,7 +35,7 @@ const AdminLayout = ({ children, title }: AdminLayoutProps) => {
   };
 
   return (
-    <div className="min-h-screen flex bg-background">
+    <div className={`min-h-screen flex bg-background ${mobileOpen ? "overflow-hidden" : ""}`}>
       {/* Sidebar (desktop) */}
       <aside className="hidden md:flex w-64 border-r border-border/50 bg-card/30 flex-col fixed h-full">
         <div className="p-4 border-b border-border/50">
@@ -92,9 +92,9 @@ const AdminLayout = ({ children, title }: AdminLayoutProps) => {
       </aside>
 
       {/* Mobile sidebar (drawer) */}
-      <div className={`fixed inset-0 z-40 md:hidden ${mobileOpen ? '' : 'pointer-events-none'}`} aria-hidden={!mobileOpen}>
-        <div className={`absolute inset-0 bg-black/40 transition-opacity ${mobileOpen ? 'opacity-100' : 'opacity-0'}`} onClick={() => setMobileOpen(false)} />
-        <div className={`absolute left-0 top-0 h-full w-72 bg-card/30 border-r border-border/50 transform transition-transform ${mobileOpen ? 'translate-x-0' : '-translate-x-full'}`}>
+      <div className={`fixed inset-0 md:hidden ${mobileOpen ? '' : 'pointer-events-none'}`} aria-hidden={!mobileOpen}>
+        <div className={`absolute inset-0 bg-black/40 transition-opacity z-40 ${mobileOpen ? 'opacity-100' : 'opacity-0'}`} onClick={() => setMobileOpen(false)} />
+        <div className={`absolute left-0 top-0 h-full w-72 bg-card/30 border-r border-border/50 transform transition-transform z-50 ${mobileOpen ? 'translate-x-0' : '-translate-x-full'}`}>
           <div className="p-4 border-b border-border/50 flex items-center justify-between">
             <div>
               <h2 className="text-lg font-heading font-bold text-gradient">Admin Panel</h2>
