@@ -129,10 +129,26 @@ export const handler = async function (event, context) {
       }
       const postDoc = postSnap.docs[0];
       const post = { id: postDoc.id, ...postDoc.data() };
-      title = post.title || `${title} | Blog`;
-      description = post.excerpt || post.summary || description;
+      // Build title as: "Post Title — AuthorName"
+      const authorLabel = profile.full_name || profile.username || username;
+      title = post.title ? `${post.title} — ${authorLabel}` : `${title} | Blog`;
+      // Prefer excerpt/summary; fall back to a truncated snippet of body/content
+      const rawContent = post.excerpt || post.summary || post.content || post.body || '';
+      description = rawContent ? truncate(stripHtml(rawContent), 200) : description;
       image = post.image_url || post.featured_image || image;
       canonical = `https://${process.env.SITE_HOST || 'wwwdotmyportfolio.netlify.app'}/u/${username}/blog/${slug}`;
+    }
+
+    // Helper: strip simple HTML tags from content
+    function stripHtml(html) {
+      if (!html) return '';
+      return String(html).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+    }
+
+    function truncate(str, n) {
+      if (!str) return '';
+      if (str.length <= n) return str;
+      return str.slice(0, n).trim() + '...';
     }
 
     const ogType = type === 'project' ? 'website' : 'article';
