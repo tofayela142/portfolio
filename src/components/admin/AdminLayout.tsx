@@ -1,7 +1,7 @@
 import { ReactNode, useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
-import { Menu, X, Eye, LogOut, Home, User, FileText, Box, Palette, Mail, MessageSquare, FileCheck } from "lucide-react";
+import { Menu, X, Eye, LogOut, Home, User, FileText, Box, Palette, Mail, MessageSquare, FileCheck, ArrowLeft } from "lucide-react";
 
 type Props = {
   title?: string;
@@ -120,10 +120,13 @@ const AdminLayout = ({ title = "Admin", children }: Props) => {
 
       <div className="p-4 border-t border-border/50 space-y-2">
         {profile?.username && (
-          <a href={`/u/${profile.username}`} target="_blank" rel="noreferrer" className="flex items-center gap-2 px-3 py-2 rounded-lg text-sm text-muted-foreground hover:text-primary hover:bg-secondary transition-all w-full">
+          <Link
+            to={`/u/${profile.username}`}
+            className="flex items-center gap-2 px-3 py-2 rounded-lg text-sm text-muted-foreground hover:text-primary hover:bg-secondary transition-all w-full"
+          >
             <Eye size={16} />
-            Preview Portfolio
-          </a>
+            Back to Site
+          </Link>
         )}
         <button onClick={handleSignOut} className="flex items-center gap-2 px-3 py-2 rounded-lg text-sm text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-all w-full">
           <LogOut size={16} />
@@ -186,10 +189,10 @@ const AdminLayout = ({ title = "Admin", children }: Props) => {
 
           <div className="p-4 border-t border-border/50 space-y-2">
             {profile?.username && (
-              <a href={`/u/${profile.username}`} target="_blank" rel="noreferrer" className="flex items-center gap-2 px-3 py-2 rounded-lg text-sm text-muted-foreground hover:text-primary hover:bg-secondary transition-all w-full">
+              <Link to={`/u/${profile.username}`} className="flex items-center gap-2 px-3 py-2 rounded-lg text-sm text-muted-foreground hover:text-primary hover:bg-secondary transition-all w-full">
                 <Eye size={16} />
-                Preview Portfolio
-              </a>
+                Back to Site
+              </Link>
             )}
             <button onClick={async () => { await handleSignOut(); setMobileOpen(false); }} className="flex items-center gap-2 px-3 py-2 rounded-lg text-sm text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-all w-full">
               <LogOut size={16} />
@@ -202,6 +205,15 @@ const AdminLayout = ({ title = "Admin", children }: Props) => {
       <main className={`flex-1 md:ml-72 flex flex-col ${mobileOpen ? "md:pointer-events-auto pointer-events-none" : ""}`}>
         <header className="border-b border-border/50 bg-card/30 px-4 md:px-8 py-4 flex items-center justify-between z-10">
           <div className="flex items-center gap-3">
+            {profile?.username && (
+              <Link
+                to={`/u/${profile.username}`}
+                className="p-2 rounded-md text-muted-foreground hover:text-primary hover:bg-secondary transition-all"
+                title="Back to portfolio"
+              >
+                <ArrowLeft size={20} />
+              </Link>
+            )}
             <h1 className="text-lg md:text-2xl font-heading font-bold text-foreground">{title}</h1>
           </div>
           <div>
