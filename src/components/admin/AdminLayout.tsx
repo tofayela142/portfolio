@@ -188,16 +188,16 @@ const AdminLayout = ({ title = "Admin", children }: Props) => {
           </nav>
 
           <div className="p-4 border-t border-border/50 space-y-2">
-            <button onClick={async () => { await handleSignOut(); setMobileOpen(false); }} className="md:hidden flex items-center gap-2 px-3 py-2 rounded-lg text-sm text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-all w-full">
-              <LogOut size={16} />
-              Sign Out
-            </button>
             {profile?.username && (
-              <Link to={`/u/${profile.username}`} className="flex items-center gap-2 px-3 py-2 rounded-lg text-sm text-muted-foreground hover:text-primary hover:bg-secondary transition-all w-full">
+              <Link to={`/u/${profile.username}`} className="md:hidden flex items-center gap-2 px-3 py-2 rounded-lg text-sm text-muted-foreground hover:text-primary hover:bg-secondary transition-all w-full">
                 <Eye size={16} />
                 Preview Portfolio
               </Link>
             )}
+            <button onClick={async () => { await handleSignOut(); setMobileOpen(false); }} className="md:hidden flex items-center gap-2 px-3 py-2 rounded-lg text-sm text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-all w-full">
+              <LogOut size={16} />
+              Sign Out
+            </button>
           </div>
         </aside>
 
