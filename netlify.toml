@@ -30,12 +30,12 @@
   status = 200
   force = false
 
-[edge_functions]
+[[edge_functions]]
   # Edge proxy will forward to the function (keeps Firebase admin usage in serverless env)
   path = "/u/:username/blog/:slug"
   function = "shareProxy"
 
-[edge_functions]
+[[edge_functions]]
   path = "/u/:username/projects/:slug"
   function = "shareProxy"
 
