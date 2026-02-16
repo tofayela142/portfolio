@@ -205,15 +205,17 @@ const AdminLayout = ({ title = "Admin", children }: Props) => {
       <main className={`flex-1 md:ml-72 flex flex-col ${mobileOpen ? "md:pointer-events-auto pointer-events-none" : ""}`}>
         <header className="border-b border-border/50 bg-card/30 px-4 md:px-8 py-4 flex items-center justify-between z-10">
           <div className="flex items-center gap-3">
-            {profile?.username && (
-              <Link
-                to={`/u/${profile.username}`}
-                className="p-2 rounded-md text-muted-foreground hover:text-primary hover:bg-secondary transition-all"
-                title="Back to portfolio"
-              >
-                <ArrowLeft size={20} />
-              </Link>
-            )}
+            <button
+              onClick={() => {
+                if (profile?.username) {
+                  window.location.href = `/u/${profile.username}`;
+                }
+              }}
+              className="p-2 rounded-md text-muted-foreground hover:text-primary hover:bg-secondary transition-all"
+              title="Back to portfolio"
+            >
+              <ArrowLeft size={20} />
+            </button>
             <h1 className="text-lg md:text-2xl font-heading font-bold text-foreground">{title}</h1>
           </div>
           <div>
