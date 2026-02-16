@@ -51,10 +51,16 @@ const AdminLayout = ({ children, title }: AdminLayoutProps) => {
       {/* Sidebar (desktop) */}
       <aside className="hidden md:flex w-64 border-r border-border/50 bg-card/30 flex-col fixed h-full">
         <div className="p-4 border-b border-border/50">
-          <Link to={profile?.username ? `/u/${profile.username}` : "/"} className="flex items-center gap-2 text-sm text-muted-foreground hover:text-primary transition-colors mb-3">
+          <button
+            onClick={() => {
+              const url = profile?.username ? `/u/${profile.username}` : "/";
+              window.location.href = url;
+            }}
+            className="flex items-center gap-2 text-sm text-muted-foreground hover:text-primary transition-colors mb-3"
+          >
             <ChevronLeft size={14} />
             Back to site
-          </Link>
+          </button>
           <h2 className="text-lg font-heading font-bold text-gradient">Admin Panel</h2>
           {profile?.username && (
             <p className="text-xs text-muted-foreground mt-1">@{profile.username}</p>
