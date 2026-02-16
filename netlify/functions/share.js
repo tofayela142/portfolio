@@ -20,12 +20,47 @@ function initFirebase() {
 
 export const handler = async function (event, context) {
   try {
-    initFirebase();
-    const db = admin.firestore();
+    // If no Firebase service account is provided, allow a mock mode for testing previews.
+    // Set env var `SHARE_MOCK=1` to enable. This avoids failing deploys when testing.
     const username = (event.queryStringParameters && event.queryStringParameters.username) || "";
     const slug = (event.queryStringParameters && event.queryStringParameters.slug) || "";
-    // type: 'blog' or 'project' - default to 'blog'
     const type = (event.queryStringParameters && event.queryStringParameters.type) || 'blog';
+
+    if (!process.env.FIREBASE_SERVICE_ACCOUNT && process.env.SHARE_MOCK === '1') {
+      // Return a sample HTML with OG tags using provided username/slug
+      const sampleTitle = `Sample ${type} — ${username}/${slug}`;
+      const sampleDesc = `This is a sample ${type} description for ${username}/${slug}.`;
+      const sampleImage = process.env.DEFAULT_OG_IMAGE || '/pro.png';
+      const sampleCanonical = `https://${process.env.SITE_HOST || 'wwwdotmyportfolio.netlify.app'}/u/${username}/${type === 'project' ? 'projects' : 'blog'}/${slug}`;
+      const html = `<!doctype html>
+<html><head>
+  <meta charset="utf-8" />
+  <title>${escapeHtml(sampleTitle)}</title>
+  <meta name="description" content="${escapeHtml(sampleDesc)}" />
+  <meta property="og:title" content="${escapeHtml(sampleTitle)}" />
+  <meta property="og:description" content="${escapeHtml(sampleDesc)}" />
+  <meta property="og:image" content="${escapeHtml(sampleImage)}" />
+  <meta property="og:url" content="${escapeHtml(sampleCanonical)}" />
+  <meta property="og:type" content="${type === 'project' ? 'website' : 'article'}" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="canonical" href="${escapeHtml(sampleCanonical)}" />
+  <meta http-equiv="refresh" content="0; url=${escapeHtml(sampleCanonical)}" />
+  <script>window.location.replace("${escapeHtml(sampleCanonical)}")</script>
+</head><body>
+  <p>Redirecting to <a href="${escapeHtml(sampleCanonical)}">${escapeHtml(sampleCanonical)}</a></p>
+</body></html>`;
+      return {
+        statusCode: 200,
+        headers: {
+          'Content-Type': 'text/html; charset=utf-8',
+          'Cache-Control': 'public, max-age=0, s-maxage=300',
+        },
+        body: html,
+      };
+    }
+
+    initFirebase();
+    const db = admin.firestore();
 
     if (!username || !slug) {
       return {
