@@ -358,11 +358,18 @@ const PortfolioLayout = ({ children, forceUsername }: PortfolioLayoutProps) => {
           </>
         )}
 
-        <footer className="border-t border-border/50 bg-card/30 py-6 px-4 text-center space-y-1">
-          <p className="text-sm text-muted-foreground">
-            © {new Date().getFullYear()} {profile.full_name}. All rights reserved.
-          </p>
-          <p className="text-xs text-muted-foreground/60">Developed by Sheikh Torikul Islam</p>
+        <footer className="border-t border-border/50 bg-card/30 py-6 px-4 text-center space-y-3">
+          <div className="flex justify-center">
+            <Link to="/all-users" className="text-sm text-primary hover:underline">
+              View all portfolio users
+            </Link>
+          </div>
+          <div className="space-y-1">
+            <p className="text-sm text-muted-foreground">
+              © {new Date().getFullYear()} {profile.full_name}. All rights reserved.
+            </p>
+            <p className="text-xs text-muted-foreground/60">Developed by Sheikh Torikul Islam</p>
+          </div>
         </footer>
       </div>
     </PortfolioContext.Provider>
