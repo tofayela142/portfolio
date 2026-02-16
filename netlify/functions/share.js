@@ -2,6 +2,11 @@ const admin = require('firebase-admin');
 
 let firebaseApp;
 
+// Simple in-memory cache for share responses
+// Key: `${type}:${username}:${slug}` -> { html, expires }
+const _cache = new Map();
+const CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes
+
 function initFirebase() {
   if (firebaseApp) return firebaseApp;
   const serviceAccountJson = process.env.FIREBASE_SERVICE_ACCOUNT;
@@ -46,6 +51,20 @@ exports.handler = async function (event, context) {
 
     const profileDoc = profileSnap.docs[0];
     const profile = { id: profileDoc.id, ...profileDoc.data() };
+
+    // Try cache first
+    const cacheKey = `${type}:${username}:${slug}`;
+    const cached = _cache.get(cacheKey);
+    if (cached && cached.expires > Date.now()) {
+      return {
+        statusCode: 200,
+        headers: {
+          'Content-Type': 'text/html; charset=utf-8',
+          'Cache-Control': 'public, max-age=0, s-maxage=300',
+        },
+        body: cached.html,
+      };
+    }
 
     // Prepare default metadata from profile
     let title = `${profile.full_name || profile.username}`;
@@ -112,6 +131,8 @@ exports.handler = async function (event, context) {
   </body>
 </html>`;
 
+    // store in cache
+    try { _cache.set(cacheKey, { html, expires: Date.now() + CACHE_TTL_MS }); } catch {}
     return {
       statusCode: 200,
       headers: {
