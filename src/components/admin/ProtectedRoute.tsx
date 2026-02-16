@@ -1,12 +1,15 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { sendEmailVerification } from "firebase/auth";
+import { deleteDoc, doc } from "firebase/firestore";
 import { useAuth } from "@/contexts/AuthContext";
+import { db } from "@/lib/firebase";
 
 const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
-  const { user, loading } = useAuth();
+  const { user, loading, signOut } = useAuth();
   const navigate = useNavigate();
   const [sendingVerification, setSendingVerification] = useState(false);
+  const [deletingAccount, setDeletingAccount] = useState(false);
 
   useEffect(() => {
     if (!loading && !user) {
@@ -25,6 +28,38 @@ const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
       alert(err?.message || "Failed to resend verification email.");
     } finally {
       setSendingVerification(false);
+    }
+  };
+
+  const handleDeleteAccount = async () => {
+    if (!user) return;
+    const ok = window.confirm('Delete your account? This will remove your profile and cannot be undone. Continue?');
+    if (!ok) return;
+    setDeletingAccount(true);
+    try {
+      try {
+        await deleteDoc(doc(db, "profiles", user.uid));
+      } catch (e) {
+        console.warn("Failed to delete profile doc (continuing):", e);
+      }
+      try {
+        await user.delete();
+      } catch (err: any) {
+        console.error("Failed to delete auth user:", err);
+        // If deletion requires recent login, sign out and direct user to re-login
+        if (err.code === "auth/requires-recent-login") {
+          alert("Please sign in again to delete your account.");
+          await signOut();
+          navigate("/auth");
+          return;
+        }
+        alert(err?.message || "Failed to delete account.");
+        return;
+      }
+      await signOut();
+      navigate("/");
+    } finally {
+      setDeletingAccount(false);
     }
   };
 
