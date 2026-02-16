@@ -125,7 +125,7 @@ const AdminLayout = ({ title = "Admin", children }: Props) => {
             className="flex items-center gap-2 px-3 py-2 rounded-lg text-sm text-muted-foreground hover:text-primary hover:bg-secondary transition-all w-full"
           >
             <Eye size={16} />
-            Back to Site
+            Preview Portfolio
           </Link>
         )}
         <button onClick={handleSignOut} className="flex items-center gap-2 px-3 py-2 rounded-lg text-sm text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-all w-full">
@@ -191,7 +191,7 @@ const AdminLayout = ({ title = "Admin", children }: Props) => {
             {profile?.username && (
               <Link to={`/u/${profile.username}`} className="flex items-center gap-2 px-3 py-2 rounded-lg text-sm text-muted-foreground hover:text-primary hover:bg-secondary transition-all w-full">
                 <Eye size={16} />
-                Back to Site
+                Preview Portfolio
               </Link>
             )}
             <button onClick={async () => { await handleSignOut(); setMobileOpen(false); }} className="flex items-center gap-2 px-3 py-2 rounded-lg text-sm text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-all w-full">
