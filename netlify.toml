@@ -3,12 +3,7 @@
   command = "npm run build"
   publish = "dist"
 
-# SPA: serve index.html for all routes so /u/:username etc. work on refresh
-[[redirects]]
-  from = "/*"
-  to = "/index.html"
-  status = 200
-  force = true
+# (Moved) SPA catch-all redirect is placed at the end of this file
 
 # Share endpoint: serverless function will return per-user meta tags for social previews
 [[redirects]]
@@ -44,3 +39,10 @@
   to = "/.netlify/functions/share?username=:username&slug=:slug&type=blog"
   status = 200
   force = false
+
+# SPA: serve index.html for all routes so /u/:username etc. work on refresh
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
+  force = true
