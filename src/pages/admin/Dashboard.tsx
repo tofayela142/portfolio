@@ -7,7 +7,7 @@ import { FolderOpen, PenSquare, Mail, MessageSquare, Globe, ExternalLink, Eye, U
 import { Link } from "react-router-dom";
 
 const Dashboard = () => {
-  const { user, profile } = useAuth();
+  const { user, profile, loading } = useAuth();
   const [stats, setStats] = useState({
     projects: 0,
     posts: 0,
@@ -41,6 +41,19 @@ const Dashboard = () => {
 
   const siteOrigin = typeof window !== "undefined" ? window.location.origin : "";
   const portfolioUrl = profile?.username ? `${siteOrigin}/u/${profile.username}` : "";
+
+  if (loading) {
+    return (
+      <AdminLayout title="Dashboard">
+        <div className="min-h-[60vh] flex items-center justify-center">
+          <div className="text-center">
+            <div className="loader mb-3 mx-auto" />
+            <p className="text-sm text-muted-foreground">Loading profile…</p>
+          </div>
+        </div>
+      </AdminLayout>
+    );
+  }
 
   return (
     <AdminLayout title="Dashboard">

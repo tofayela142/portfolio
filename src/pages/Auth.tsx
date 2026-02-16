@@ -9,7 +9,7 @@ import {
   onAuthStateChanged,
 } from "firebase/auth";
 import { auth } from "@/lib/firebase";
-import { setProfile, isUsernameAvailable, incrementPortfolioCreationCount } from "@/lib/firestore";
+import { setProfile, isUsernameAvailable, incrementPortfolioCreationCount, getProfileByUserId } from "@/lib/firestore";
 import { useToast } from "@/hooks/use-toast";
 import Layout from "@/components/layout/Layout";
 import { z } from "zod";
@@ -44,10 +44,20 @@ const Auth = () => {
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (user) => {
-      if (user) window.location.href = "/admin";
+      if (!user) return;
+      (async () => {
+        try {
+          const profile = await getProfileByUserId(user.uid);
+          if (profile && profile.username) {
+            window.location.href = "/admin";
+          }
+        } catch (e) {
+          console.error("Auth redirect check failed:", e);
+        }
+      })();
     });
     return () => unsubscribe();
-  }, [navigate]);
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
