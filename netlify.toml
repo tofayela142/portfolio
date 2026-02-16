@@ -29,3 +29,9 @@
   to = "/.netlify/functions/share?username=:username&slug=:slug&type=project"
   status = 200
   force = false
+
+[[redirects]]
+  from = "/share/:username/:slug"
+  to = "/.netlify/functions/share?username=:username&slug=:slug&type=blog"
+  status = 200
+  force = false
