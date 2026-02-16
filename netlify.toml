@@ -12,28 +12,7 @@
   status = 200
   force = false
 
-# Pretty routes for social preview scraping - map to share function with slug & type
-[[redirects]]
-  from = "/u/:username/blog/:slug"
-  to = "/.netlify/functions/share?username=:username&slug=:slug&type=blog"
-  status = 200
-  force = false
-
-[[redirects]]
-  from = "/u/:username/projects/:slug"
-  to = "/.netlify/functions/share?username=:username&slug=:slug&type=project"
-  status = 200
-  force = false
-
-[[edge_functions]]
-  # Edge proxy will forward to the function (keeps Firebase admin usage in serverless env)
-  path = "/u/:username/blog/:slug"
-  function = "shareProxy"
-
-[[edge_functions]]
-  path = "/u/:username/projects/:slug"
-  function = "shareProxy"
-
+# Social preview routes (alternative: use /share URLs for scrapers)
 [[redirects]]
   from = "/share/:username/:slug"
   to = "/.netlify/functions/share?username=:username&slug=:slug&type=blog"
