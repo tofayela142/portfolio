@@ -1,4 +1,4 @@
-const admin = require('firebase-admin');
+import admin from 'firebase-admin';
 
 let firebaseApp;
 
@@ -18,7 +18,7 @@ function initFirebase() {
   return firebaseApp;
 }
 
-exports.handler = async function (event, context) {
+export const handler = async function (event, context) {
   try {
     initFirebase();
     const db = admin.firestore();
@@ -136,9 +136,9 @@ exports.handler = async function (event, context) {
     return {
       statusCode: 200,
       headers: {
-          'Content-Type': 'text/html; charset=utf-8',
-          // Allow CDNs / scrapers to cache previews for a short time
-          'Cache-Control': 'public, max-age=0, s-maxage=300',
+        'Content-Type': 'text/html; charset=utf-8',
+        // Allow CDNs / scrapers to cache previews for a short time
+        'Cache-Control': 'public, max-age=0, s-maxage=300',
       },
       body: html,
     };
