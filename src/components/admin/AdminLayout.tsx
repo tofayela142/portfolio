@@ -1,4 +1,4 @@
-import { ReactNode, useEffect, useState } from "react";
+import { ReactNode, useEffect, useState, useRef } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { Menu, X, Eye, LogOut, Home, User, FileText, Box, Users } from "lucide-react";
@@ -13,6 +13,9 @@ const AdminLayout = ({ title = "Admin", children }: Props) => {
   const location = useLocation();
   const navigate = useNavigate();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const drawerRef = useRef<HTMLElement | null>(null);
+  const closeBtnRef = useRef<HTMLButtonElement | null>(null);
+  const previouslyFocusedRef = useRef<Element | null>(null);
 
   // Prevent background scrolling when drawer is open
   useEffect(() => {
@@ -24,6 +27,56 @@ const AdminLayout = ({ title = "Admin", children }: Props) => {
     }
     return () => {
       document.body.style.overflow = prev;
+    };
+  }, [mobileOpen]);
+
+  // Focus management & keyboard accessibility (Escape to close, trap Tab inside drawer)
+  useEffect(() => {
+    if (!mobileOpen) return;
+
+    previouslyFocusedRef.current = document.activeElement;
+    // focus the close button when opening
+    setTimeout(() => closeBtnRef.current?.focus(), 50);
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        setMobileOpen(false);
+        return;
+      }
+
+      if (e.key !== "Tab") return;
+
+      const container = drawerRef.current;
+      if (!container) return;
+      const focusable = Array.from(
+        container.querySelectorAll<HTMLElement>(
+          'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+        )
+      ).filter((el) => (el.offsetWidth || el.offsetHeight || el.getClientRects().length));
+
+      if (focusable.length === 0) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+
+      if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      }
+    };
+
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("keydown", onKeyDown);
+      // restore previous focus
+      try {
+        (previouslyFocusedRef.current as HTMLElement | null)?.focus?.();
+      } catch {}
     };
   }, [mobileOpen]);
 
@@ -80,11 +133,11 @@ const AdminLayout = ({ title = "Admin", children }: Props) => {
                 >
                   <Icon size={18} />
                   {link.label}
-                </Link>
-              );
-            })}
-          </nav>
-
+                <aside
+                  ref={drawerRef as any}
+                  className={`absolute left-0 top-0 h-full w-[85%] md:w-72 max-w-[400px] bg-card/100 backdrop-blur-sm border-r border-border/80 transform transition-transform duration-300 shadow-lg z-[71] ${
+                    mobileOpen ? "translate-x-0" : "-translate-x-full"
+                  } flex flex-col`}
           <div className="p-4 border-t border-border/50 space-y-2">
             {profile?.username && (
               <a href={`/u/${profile.username}`} target="_blank" rel="noreferrer" className="flex items-center gap-2 px-3 py-2 rounded-lg text-sm text-muted-foreground hover:text-primary hover:bg-secondary transition-all w-full">
@@ -93,7 +146,7 @@ const AdminLayout = ({ title = "Admin", children }: Props) => {
               </a>
             )}
             <button onClick={handleSignOut} className="flex items-center gap-2 px-3 py-2 rounded-lg text-sm text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-all w-full">
-              <LogOut size={16} />
+                    <button ref={closeBtnRef} onClick={() => setMobileOpen(false)} className="p-2 rounded-md text-muted-foreground hover:text-foreground">
               Sign Out
             </button>
           </div>
