@@ -682,37 +682,105 @@ export async function getAllPortfolioUsers(): Promise<
     username: string;
     full_name: string;
     created_at: string;
+    completion: number;
   }>
 > {
   try {
-    console.log("[getAllPortfolioUsers] Fetching all users...");
+    console.log("[getAllPortfolioUsers] Fetching all users with completion...");
     const allProfilesRef = collection(db, PROFILES);
-    console.log("[getAllPortfolioUsers] Getting docs from:", PROFILES);
-    
     const snapshot = await getDocs(allProfilesRef);
     console.log("[getAllPortfolioUsers] Snapshot received, total docs:", snapshot.size);
-    
-    const users = snapshot.docs
-      .map((doc) => {
-        const data = doc.data() as ProfileData;
-        console.log(`[getAllPortfolioUsers] Processing doc: ${doc.id}, username: ${data.username}`);
+
+    const users = await Promise.all(
+      snapshot.docs.map(async (d) => {
+        const data = d.data() as ProfileData;
+        const userId = d.id;
+        console.log(`[getAllPortfolioUsers] Processing doc: ${userId}, username: ${data.username}`);
+
+        const username = data.username || "";
+        if (!username) return null;
+
+        const created_at = data.created_at || new Date().toISOString();
+
+        // Compute completion checks
+        const basicInfo = !!(data.full_name && data.full_name.trim() && ((data.headline && data.headline.trim()) || (data.bio && data.bio.trim())));
+        const hasAvatar = !!data.avatar_url;
+
+        // Read resume and content subcollections (client-side filtering to avoid composite index requirements)
+        let educationCount = 0;
+        let experienceCount = 0;
+        let skillGroupsCount = 0;
+        let projectsCount = 0;
+        let publishedProjects = 0;
+        let postsCount = 0;
+        let publishedPosts = 0;
+
+        try {
+          const eduSnap = await getDocs(sub(userId).education());
+          educationCount = eduSnap.size;
+        } catch (e) {
+          console.warn(`[getAllPortfolioUsers] Failed to read education for ${userId}`, e);
+        }
+        try {
+          const expSnap = await getDocs(sub(userId).experience());
+          experienceCount = expSnap.size;
+        } catch (e) {
+          console.warn(`[getAllPortfolioUsers] Failed to read experience for ${userId}`, e);
+        }
+        try {
+          const skillSnap = await getDocs(sub(userId).skill_groups());
+          skillGroupsCount = skillSnap.size;
+        } catch (e) {
+          console.warn(`[getAllPortfolioUsers] Failed to read skill_groups for ${userId}`, e);
+        }
+        try {
+          const projSnap = await getDocs(sub(userId).projects());
+          projectsCount = projSnap.size;
+          publishedProjects = projSnap.docs.filter((p) => (p.data() as any).status === "published").length;
+        } catch (e) {
+          console.warn(`[getAllPortfolioUsers] Failed to read projects for ${userId}`, e);
+        }
+        try {
+          const postSnap = await getDocs(sub(userId).posts());
+          postsCount = postSnap.size;
+          publishedPosts = postSnap.docs.filter((p) => (p.data() as any).published === true).length;
+        } catch (e) {
+          console.warn(`[getAllPortfolioUsers] Failed to read posts for ${userId}`, e);
+        }
+
+        // Build checks array (blog/posts optional)
+        const checks: boolean[] = [];
+        checks.push(basicInfo);
+        checks.push(hasAvatar);
+        checks.push(educationCount >= 1);
+        checks.push(experienceCount >= 1);
+        checks.push((skillGroupsCount >= 1));
+        checks.push(publishedProjects >= 1);
+
+        let totalChecks = 6; // default without blog
+        if (postsCount > 0) {
+          totalChecks = 7;
+          checks.push(publishedPosts >= 1);
+        }
+
+        const completedChecks = checks.filter(Boolean).length;
+        const completion = totalChecks > 0 ? Math.round((completedChecks / totalChecks) * 100) : 0;
+
         return {
-          username: data.username || "",
+          username,
           full_name: data.full_name || "Unknown",
-          created_at: data.created_at || new Date().toISOString(),
+          created_at,
+          completion,
         };
       })
-      .filter((u) => u.username) // Only include users with usernames
-      .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()); // Sort by newest first
+    );
 
-    console.log(`[getAllPortfolioUsers] Fetched and filtered ${users.length} users`);
-    return users;
+    const filtered = users.filter((u): u is { username: string; full_name: string; created_at: string; completion: number } => u !== null);
+    filtered.sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
+    console.log(`[getAllPortfolioUsers] Fetched and processed ${filtered.length} users`);
+    return filtered;
   } catch (err) {
     console.error("[getAllPortfolioUsers] Failed to fetch users:", err);
-    console.error("[getAllPortfolioUsers] Error details:", {
-      message: (err as any).message,
-      code: (err as any).code,
-    });
     return [];
   }
 }

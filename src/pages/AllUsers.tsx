@@ -10,6 +10,7 @@ interface PortfolioUser {
   username: string;
   full_name: string;
   created_at: string;
+  completion?: number;
 }
 
 const AllUsers = () => {
@@ -61,19 +62,15 @@ const AllUsers = () => {
         >
           <button
             onClick={() => navigate(-1)}
-            className="flex items-center gap-2 text-sm text-muted-foreground hov
-er:text-foreground transition-colors"                                                     >
+            className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors"
+          >
             <ArrowLeft size={16} />
             Back
           </button>
 
           <div className="space-y-2">
-            <h1 className="text-4xl md:text-5xl font-heading font-bold text-fore
-ground">                                                                                      All Portfolio Users
-            </h1>
-            <p className="text-lg text-muted-foreground max-w-2xl">
-              Discover all the talented developers who created their portfolios 
-on our platform                                                                             </p>
+            <h1 className="text-4xl md:text-5xl font-heading font-bold text-foreground">All Portfolio Users</h1>
+            <p className="text-lg text-muted-foreground max-w-2xl">Discover all the talented developers who created their portfolios on our platform</p>
           </div>
 
           {/* Statistics Cards */}
@@ -84,12 +81,8 @@ on our platform                                                                 
               transition={{ duration: 0.3, delay: 0.1 }}
               className="glass rounded-xl px-6 py-4 border border-border/50"    
             >
-              <p className="text-xs text-muted-foreground uppercase tracking-wid
-er mb-2">                                                                                       Total Portfolios Created
-              </p>
-              <p className="text-3xl md:text-4xl font-heading font-bold text-pri
-mary">                                                                                          {users.length}
-              </p>
+              <p className="text-xs text-muted-foreground uppercase tracking-wider mb-2">Total Portfolios Created</p>
+              <p className="text-3xl md:text-4xl font-heading font-bold text-primary">{users.length}</p>
             </motion.div>
 
             <motion.div
@@ -98,12 +91,8 @@ mary">                                                                          
               transition={{ duration: 0.3, delay: 0.2 }}
               className="glass rounded-xl px-6 py-4 border border-border/50"    
             >
-              <p className="text-xs text-muted-foreground uppercase tracking-wid
-er mb-2">                                                                                       Platform Growth
-              </p>
-              <p className="text-3xl md:text-4xl font-heading font-bold text-pri
-mary">                                                                                          {users.length > 0 ? "+100%" : "0%"}
-              </p>
+              <p className="text-xs text-muted-foreground uppercase tracking-wider mb-2">Platform Growth</p>
+              <p className="text-3xl md:text-4xl font-heading font-bold text-primary">{users.length > 0 ? "+100%" : "0%"}</p>
             </motion.div>
           </div>
         </motion.div>
@@ -112,8 +101,8 @@ mary">                                                                          
         {loading ? (
           <div className="flex items-center justify-center py-12">
             <div className="text-center">
-              <div className="inline-block animate-spin rounded-full h-12 w-12 b
-order-b-2 border-primary"></div>                                                              <p className="mt-4 text-muted-foreground">Loading users...</p>    
+              <div className="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+              <p className="mt-4 text-muted-foreground">Loading users...</p>
             </div>
           </div>
         ) : users.length === 0 ? (
@@ -134,19 +123,14 @@ order-b-2 border-primary"></div>                                                
               transition={{ duration: 0.5, delay: 0.2 }}
               className="hidden md:block"
             >
-              <div className="glass rounded-xl border border-border/50 overflow-
-hidden">                                                                                        <table className="w-full">
-                  <thead className="bg-muted/20 border-b border-border/50">     
+              <div className="glass rounded-xl border border-border/50 overflow-hidden">
+                <table className="w-full">
+                  <thead className="bg-muted/20 border-b border-border/50">
                     <tr>
-                      <th className="px-6 py-4 text-left text-sm font-semibold t
-ext-foreground">                                                                                        Name
-                      </th>
-                      <th className="px-6 py-4 text-left text-sm font-semibold t
-ext-foreground">                                                                                        Portfolio Link
-                      </th>
-                      <th className="px-6 py-4 text-left text-sm font-semibold t
-ext-foreground">                                                                                        Created Date
-                      </th>
+                      <th className="px-6 py-4 text-left text-sm font-semibold text-foreground">Name</th>
+                      <th className="px-6 py-4 text-left text-sm font-semibold text-foreground">Portfolio Link</th>
+                      <th className="px-6 py-4 text-left text-sm font-semibold text-foreground">Created Date</th>
+                      <th className="px-6 py-4 text-left text-sm font-semibold text-foreground">Completion</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -156,29 +140,32 @@ ext-foreground">                                                                
                         initial={{ opacity: 0, x: -10 }}
                         animate={{ opacity: 1, x: 0 }}
                         transition={{ duration: 0.3, delay: index * 0.05 }}     
-                        className="border-b border-border/30 hover:bg-muted/10 t
-ransition-colors"                                                                                     >
+                        className="border-b border-border/30 hover:bg-muted/10 transition-colors">
                         <td className="px-6 py-4">
-                          <p className="text-sm font-medium text-foreground">   
-                            {user.full_name}
-                          </p>
-                          <p className="text-xs text-muted-foreground">@{user.us
-ername}</p>                                                                                             </td>
+                          <p className="text-sm font-medium text-foreground">{user.full_name}</p>
+                          <p className="text-xs text-muted-foreground">@{user.username}</p>
+                        </td>
                         <td className="px-6 py-4">
                           <a
                             href={`/u/${user.username}`}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex items-center gap-2 text-sm te
-xt-primary hover:text-primary/80 transition-colors"                                                       >
+                            className="inline-flex items-center gap-2 text-sm text-primary hover:text-primary/80 transition-colors"
+                          >
                             /u/{user.username}
                             <ExternalLink size={14} />
                           </a>
                         </td>
                         <td className="px-6 py-4">
-                          <p className="text-sm text-muted-foreground">
-                            {formatDate(user.created_at)}
-                          </p>
+                          <p className="text-sm text-muted-foreground">{formatDate(user.created_at)}</p>
+                        </td>
+                        <td className="px-6 py-4">
+                          <div className="w-40">
+                            <div className="h-2 bg-muted/20 rounded-full overflow-hidden">
+                              <div className="h-2 bg-primary" style={{ width: `${user.completion ?? 0}%` }} />
+                            </div>
+                            <p className="text-xs text-muted-foreground mt-1">{user.completion ?? 0}%</p>
+                          </div>
                         </td>
                       </motion.tr>
                     ))}
@@ -200,24 +187,29 @@ xt-primary hover:text-primary/80 transition-colors"                             
                   initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.3, delay: index * 0.05 }}
-                  className="glass rounded-xl p-5 border border-border/50 space-
-y-3"                                                                                            >
+                  className="glass rounded-xl p-5 border border-border/50 space-y-3">
                   <div>
-                    <p className="font-medium text-foreground">{user.full_name}<
-/p>                                                                                                 <p className="text-xs text-muted-foreground">@{user.username
-}</p>                                                                                             </div>
+                    <p className="font-medium text-foreground">{user.full_name}</p>
+                    <p className="text-xs text-muted-foreground">@{user.username}</p>
+                  </div>
                   <a
                     href={`/u/${user.username}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2 text-sm text-prima
-ry hover:text-primary/80 transition-colors"                                                       >
+                    className="inline-flex items-center gap-2 text-sm text-primary hover:text-primary/80 transition-colors"
+                  >
                     View Portfolio
                     <ExternalLink size={14} />
                   </a>
                   <p className="text-xs text-muted-foreground">
                     Created: {formatDate(user.created_at)}
                   </p>
+                  <div className="mt-3">
+                    <div className="h-2 bg-muted/20 rounded-full overflow-hidden">
+                      <div className="h-2 bg-primary" style={{ width: `${user.completion ?? 0}%` }} />
+                    </div>
+                    <p className="text-xs text-muted-foreground mt-1">Completion: {user.completion ?? 0}%</p>
+                  </div>
                 </motion.div>
               ))}
             </motion.div>
