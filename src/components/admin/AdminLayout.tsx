@@ -1,4 +1,4 @@
-import { ReactNode, useState } from "react";
+import { ReactNode, useState, useEffect } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import {
@@ -33,6 +33,18 @@ const AdminLayout = ({ children, title }: AdminLayoutProps) => {
     await signOut();
     navigate("/auth");
   };
+
+  useEffect(() => {
+    // Lock body scroll when mobile drawer is open to avoid background interaction
+    if (mobileOpen) {
+      const prev = document.body.style.overflow;
+      document.body.style.overflow = "hidden";
+      return () => {
+        document.body.style.overflow = prev;
+      };
+    }
+    return;
+  }, [mobileOpen]);
 
   return (
     <div className={`min-h-screen flex bg-background ${mobileOpen ? "overflow-hidden" : ""}`}>
@@ -93,8 +105,8 @@ const AdminLayout = ({ children, title }: AdminLayoutProps) => {
 
       {/* Mobile sidebar (drawer) */}
       <div className={`fixed inset-0 md:hidden ${mobileOpen ? '' : 'pointer-events-none'}`} aria-hidden={!mobileOpen}>
-        <div className={`absolute inset-0 bg-black/40 transition-opacity z-40 ${mobileOpen ? 'opacity-100' : 'opacity-0'}`} onClick={() => setMobileOpen(false)} />
-        <div className={`absolute left-0 top-0 h-full w-72 bg-card/30 border-r border-border/50 transform transition-transform z-50 ${mobileOpen ? 'translate-x-0' : '-translate-x-full'}`}>
+        <div className={`absolute inset-0 bg-black/40 transition-opacity z-50 ${mobileOpen ? 'opacity-100' : 'opacity-0'}`} onClick={() => setMobileOpen(false)} />
+        <div className={`absolute left-0 top-0 h-full w-72 bg-card/30 border-r border-border/50 transform transition-transform z-60 ${mobileOpen ? 'translate-x-0' : '-translate-x-full'}`}>
           <div className="p-4 border-b border-border/50 flex items-center justify-between">
             <div>
               <h2 className="text-lg font-heading font-bold text-gradient">Admin Panel</h2>
