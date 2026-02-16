@@ -6,6 +6,7 @@ import { FolderOpen, BookOpen, MessageSquare, User, GraduationCap, Briefcase, Co
 import { formatCategory } from "@/lib/utils";
 import { getRecentProjects, getProjects, getPosts, getResumeSection, incrementPortfolioFollow, isDemoUsername, DEMO_SOCIAL_LINKS } from "@/lib/firestore";
 import PortfolioLayout, { usePortfolioProfile } from "@/components/portfolio/PortfolioLayout";
+import { useAuth } from "@/contexts/AuthContext";
 
 const iconMap: Record<string, any> = {
   "programming": Code2,
@@ -103,6 +104,8 @@ const PortfolioHomeContent = () => {
 
   const totalTech = new Set(skillGroups.flatMap(g => g.skills || [])).size;
   const categories = new Set(allProjects.map(() => "").filter(Boolean));
+
+  const { isDeveloperAdmin } = useAuth();
 
   return (
     <>
@@ -389,8 +392,8 @@ const PortfolioHomeContent = () => {
         </div>
       </section>
 
-      {/* Recent Projects */}
-      {projects.length > 0 && (
+      {/* Recent Projects (visible to developer admins only) */}
+      {isDeveloperAdmin && projects.length > 0 && (
         <section className="py-12">
           <div className="container-narrow">
             <div className="text-center mb-6">
