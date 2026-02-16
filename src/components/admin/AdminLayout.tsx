@@ -1,7 +1,7 @@
 import { ReactNode, useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
-import { Menu, X, Eye, LogOut, Home, User, FileText, Box } from "lucide-react";
+import { Menu, X, Eye, LogOut, Home, User, FileText, Box, Palette, Mail, MessageSquare, FileCheck } from "lucide-react";
 
 type Props = {
   title?: string;
@@ -78,8 +78,12 @@ const AdminLayout = ({ title = "Admin", children }: Props) => {
   const sidebarLinks = [
     { to: "/admin", label: "Dashboard", icon: Home },
     { to: "/admin/profile", label: "Profile", icon: User },
+    { to: "/admin/resume", label: "Resume", icon: FileCheck },
     { to: "/admin/projects", label: "Projects", icon: Box },
     { to: "/admin/blog", label: "Blog", icon: FileText },
+    { to: "/admin/inbox", label: "Inbox", icon: Mail },
+    { to: "/admin/comments", label: "Comments", icon: MessageSquare },
+    { to: "/admin/theme", label: "Theme", icon: Palette },
   ];
 
   const NavContent = ({ onClickLink }: { onClickLink?: () => void }) => (
@@ -138,21 +142,18 @@ const AdminLayout = ({ title = "Admin", children }: Props) => {
         </div>
       </aside>
 
-      {/* Mobile drawer (right) */}
-      <div className={`fixed inset-0 ${mobileOpen ? "pointer-events-auto" : "pointer-events-none"}`} aria-hidden={!mobileOpen}>
-        <div
-          className={`absolute inset-0 bg-black/40 transition-opacity duration-200 z-[70] ${mobileOpen ? "opacity-100" : "opacity-0 pointer-events-none"}`}
-          onClick={() => setMobileOpen(false)}
-        />
-
-        <aside
-          ref={drawerRef as any}
-          className={`absolute right-0 top-0 h-full w-[85%] md:hidden max-w-[400px] bg-card/100 backdrop-blur-sm border-l border-border/80 transform transition-transform duration-300 shadow-lg z-[71] ${
-            mobileOpen ? "translate-x-0" : "translate-x-full"
-          } flex flex-col`}
-          role="dialog"
-          aria-modal={mobileOpen}
-        >
+      {/* Mobile drawer backdrop (right side) - only show on mobile */}
+      {mobileOpen && <div className="fixed inset-0 bg-black/50 z-[70] md:hidden" onClick={() => setMobileOpen(false)} />}
+      
+      {/* Mobile drawer (right side) - slides in from right */}
+      <aside
+        ref={drawerRef as any}
+        className={`fixed right-0 top-0 h-screen w-[85%] md:hidden max-w-[400px] bg-card/100 backdrop-blur-sm border-l border-border/80 transform transition-transform duration-300 shadow-lg z-[71] ${
+          mobileOpen ? "translate-x-0" : "translate-x-full"
+        } flex flex-col`}
+        role="dialog"
+        aria-modal={mobileOpen}
+      >
           <div className="p-4 border-b border-border/50 flex items-center justify-between">
             <div>
               <h2 className="text-lg font-heading font-bold text-foreground">Admin Panel</h2>
@@ -196,10 +197,9 @@ const AdminLayout = ({ title = "Admin", children }: Props) => {
             </button>
           </div>
         </aside>
-      </div>
 
       {/* Main content - add left margin on md to avoid overlap with desktop aside */}
-      <main className="flex-1 md:ml-72 flex flex-col">
+      <main className={`flex-1 md:ml-72 flex flex-col ${mobileOpen ? "md:pointer-events-auto pointer-events-none" : ""}`}>
         <header className="border-b border-border/50 bg-card/30 px-4 md:px-8 py-4 flex items-center justify-between z-10">
           <div className="flex items-center gap-3">
             <h1 className="text-lg md:text-2xl font-heading font-bold text-foreground">{title}</h1>
