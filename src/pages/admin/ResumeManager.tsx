@@ -36,7 +36,7 @@ const ResumeManager = () => {
     let newItem: any = { user_id: user.uid, sort_order: data[activeTab].length };
 
     switch (activeTab) {
-      case "education": newItem = { ...newItem, institution: "", status: "", department: "", startYear: new Date().getFullYear(), endYear: new Date().getFullYear(), cgpa: null, others: "" }; break;
+      case "education": newItem = { ...newItem, institution: "", degree: "", department: "", startYear: new Date().getFullYear(), endYear: new Date().getFullYear(), cgpa: null, others: "" }; break;
       case "experience": newItem = { ...newItem, company: "", position: "", location: "", start_date: "", end_date: "", is_current: false, description: "" }; break;
       case "skill_groups": newItem = { ...newItem, group_name: "", skills: [] }; break;
       case "languages": newItem = { ...newItem, language_name: "", proficiency: "intermediate" }; break;
@@ -94,10 +94,10 @@ const ResumeManager = () => {
                 placeholder="University (searchable)"
               />
               <Combobox 
-                value={item.status} 
-                onValueChange={(e) => updateItem(item.id, "status", e)} 
+                value={item.degree} 
+                onValueChange={(e) => updateItem(item.id, "degree", e)} 
                 suggestions={educationStatuses}
-                placeholder="Degree/Status (BSc, MSc, etc.)"
+                placeholder="Degree (BSc, MSc, etc.)"
               />
             </div>
             <div className="grid grid-cols-1 gap-3">
