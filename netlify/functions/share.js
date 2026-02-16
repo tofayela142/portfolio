@@ -19,6 +19,8 @@ exports.handler = async function (event, context) {
     const db = admin.firestore();
     const username = (event.queryStringParameters && event.queryStringParameters.username) || "";
     const slug = (event.queryStringParameters && event.queryStringParameters.slug) || "";
+    // type: 'blog' or 'project' - default to 'blog'
+    const type = (event.queryStringParameters && event.queryStringParameters.type) || 'blog';
 
     if (!username || !slug) {
       return {
@@ -45,24 +47,41 @@ exports.handler = async function (event, context) {
     const profileDoc = profileSnap.docs[0];
     const profile = { id: profileDoc.id, ...profileDoc.data() };
 
-    // Find post by slug in subcollection posts
-    const postsRef = profilesRef.doc(profile.id).collection('posts');
-    const postSnap = await postsRef.where('slug', '==', slug).limit(1).get();
-    if (postSnap.empty) {
-      return {
-        statusCode: 404,
-        body: 'Post not found',
-      };
+    // Prepare default metadata from profile
+    let title = `${profile.full_name || profile.username}`;
+    let description = profile.bio || '';
+    let image = profile.avatar_url || (process.env.DEFAULT_OG_IMAGE || '');
+    let canonical = `https://${process.env.SITE_HOST || 'wwwdotmyportfolio.netlify.app'}/u/${username}`;
+
+    if (type === 'project') {
+      // Find project by slug
+      const projectsRef = profilesRef.doc(profile.id).collection('projects');
+      const projSnap = await projectsRef.where('slug', '==', slug).limit(1).get();
+      if (projSnap.empty) {
+        return { statusCode: 404, body: 'Project not found' };
+      }
+      const projDoc = projSnap.docs[0];
+      const project = { id: projDoc.id, ...projDoc.data() };
+      title = project.title || `${title} | Project`;
+      description = project.description || project.excerpt || description;
+      image = project.image_url || project.featured_image || image;
+      canonical = `https://${process.env.SITE_HOST || 'wwwdotmyportfolio.netlify.app'}/u/${username}/projects/${slug}`;
+    } else {
+      // default: blog post
+      const postsRef = profilesRef.doc(profile.id).collection('posts');
+      const postSnap = await postsRef.where('slug', '==', slug).limit(1).get();
+      if (postSnap.empty) {
+        return { statusCode: 404, body: 'Post not found' };
+      }
+      const postDoc = postSnap.docs[0];
+      const post = { id: postDoc.id, ...postDoc.data() };
+      title = post.title || `${title} | Blog`;
+      description = post.excerpt || post.summary || description;
+      image = post.image_url || post.featured_image || image;
+      canonical = `https://${process.env.SITE_HOST || 'wwwdotmyportfolio.netlify.app'}/u/${username}/blog/${slug}`;
     }
 
-    const postDoc = postSnap.docs[0];
-    const post = { id: postDoc.id, ...postDoc.data() };
-
-    const title = post.title || `${profile.full_name || profile.username} | Blog`;
-    const description = post.excerpt || profile.bio || '';
-    const image = post.image_url || profile.avatar_url || (process.env.DEFAULT_OG_IMAGE || '');
-
-    const canonical = `https://${process.env.SITE_HOST || 'wwwdotmyportfolio.netlify.app'}/u/${username}/blog/${slug}`;
+    const ogType = type === 'project' ? 'website' : 'article';
 
     const html = `<!doctype html>
 <html>
@@ -75,7 +94,7 @@ exports.handler = async function (event, context) {
     <meta property="og:description" content="${escapeHtml(description)}" />
     <meta property="og:image" content="${escapeHtml(image)}" />
     <meta property="og:url" content="${escapeHtml(canonical)}" />
-    <meta property="og:type" content="article" />
+    <meta property="og:type" content="${ogType}" />
 
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="${escapeHtml(title)}" />
