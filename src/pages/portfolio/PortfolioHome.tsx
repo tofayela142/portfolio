@@ -110,14 +110,14 @@ const PortfolioHomeContent = () => {
   return (
     <>
       {/* Hero */}
-      <section className="min-h-[80vh] flex items-center section-padding">
+      <section className="min-h-[60vh] sm:min-h-[70vh] flex items-center section-padding">
         <div className="container-narrow">
           <div className="grid grid-cols-1 md:grid-cols-[auto_1fr] gap-10 items-center">
             <motion.div initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.6 }}>
-              <div className="relative">
+              <div className="relative flex justify-center md:justify-start">
                 <div className="absolute -inset-3 rounded-full bg-gradient-to-tr from-primary via-accent to-primary opacity-30 blur-xl animate-pulse" />
                 <div className="absolute -inset-1.5 rounded-full bg-gradient-to-tr from-primary via-accent to-primary" style={{ animation: "spin 8s linear infinite" }} />
-                <div className="relative w-48 h-48 md:w-56 md:h-56 rounded-full bg-card border-2 border-primary/30 overflow-hidden flex items-center justify-center">
+                <div className="relative w-36 h-36 sm:w-44 sm:h-44 md:w-56 md:h-56 rounded-full bg-card border-2 border-primary/30 overflow-hidden flex items-center justify-center">
                   {profile.avatar_url ? (
                     <img src={profile.avatar_url} alt={profile.full_name || ""} className="w-full h-full object-cover" />
                   ) : (
@@ -128,29 +128,30 @@ const PortfolioHomeContent = () => {
             </motion.div>
 
             <motion.div initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }}>
+              <div className="text-center md:text-left">
               {profile.headline && (
                 <span className="inline-block px-3 py-1 text-xs font-semibold tracking-wider uppercase rounded-full bg-primary/10 text-primary border border-primary/20 mb-6">
                   {profile.headline}
                 </span>
               )}
-              <h1 className="text-4xl sm:text-5xl md:text-6xl font-heading font-bold leading-tight mb-4">
+              <h1 className="text-3xl sm:text-4xl md:text-6xl font-heading font-bold leading-tight mb-4">
                 Hi, I'm{" "}
                 <span className="text-gradient glow-text">
                   {profile.full_name || profile.username}
                 </span>
               </h1>
-              {profile.bio && <p className="text-lg text-muted-foreground mb-4 max-w-2xl">{profile.bio}</p>}
-              <div className="flex flex-wrap gap-3 mb-4">
-                <Link to={`/u/${profile.username || ""}/projects`} className="inline-flex items-center gap-2 px-6 py-3 rounded-lg bg-primary text-primary-foreground font-medium hover:bg-primary/90 transition-colors">
+              {profile.bio && <p className="text-lg text-muted-foreground mb-4 max-w-2xl mx-auto md:mx-0">{profile.bio}</p>}
+              <div className="flex flex-col sm:flex-row gap-3 mb-4 justify-center md:justify-start">
+                <Link to={`/u/${profile.username || ""}/projects`} className="w-full sm:w-auto inline-flex items-center justify-center sm:justify-start gap-2 px-6 py-3 rounded-lg bg-primary text-primary-foreground font-medium hover:bg-primary/90 transition-colors">
                   <FolderOpen size={18} /> Projects
                 </Link>
-                <a href="#skills-section" className="inline-flex items-center gap-2 px-6 py-3 rounded-lg glass text-foreground font-medium hover:border-primary/30 transition-all">
+                <a href="#skills-section" className="w-full sm:w-auto inline-flex items-center justify-center sm:justify-start gap-2 px-6 py-3 rounded-lg glass text-foreground font-medium hover:border-primary/30 transition-all">
                   <Code2 size={18} /> Skills
                 </a>
-                <Link to={`/u/${profile.username || ""}/blog`} className="inline-flex items-center gap-2 px-6 py-3 rounded-lg glass text-foreground font-medium hover:border-primary/30 transition-all">
+                <Link to={`/u/${profile.username || ""}/blog`} className="w-full sm:w-auto inline-flex items-center justify-center sm:justify-start gap-2 px-6 py-3 rounded-lg glass text-foreground font-medium hover:border-primary/30 transition-all">
                   <BookOpen size={18} /> Blog
                 </Link>
-                <Link to={`/u/${profile.username || ""}/contact`} className="inline-flex items-center gap-2 px-6 py-3 rounded-lg glass text-foreground font-medium hover:border-primary/30 transition-all">
+                <Link to={`/u/${profile.username || ""}/contact`} className="w-full sm:w-auto inline-flex items-center justify-center sm:justify-start gap-2 px-6 py-3 rounded-lg glass text-foreground font-medium hover:border-primary/30 transition-all">
                   <MessageSquare size={18} /> Message Me
                 </Link>
               </div>

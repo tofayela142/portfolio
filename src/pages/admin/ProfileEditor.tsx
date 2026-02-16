@@ -116,7 +116,7 @@ const ProfileEditor = () => {
 
   return (
     <AdminLayout title="Profile Editor">
-      <div className="max-w-2xl space-y-8">
+      <div className="w-full max-w-2xl mx-auto px-4 space-y-8">
         <div className="flex flex-col sm:flex-row items-center gap-6">
           <div className="relative group">
             <div className="w-24 h-24 rounded-full bg-card border-2 border-primary/30 overflow-hidden flex items-center justify-center">
@@ -190,10 +190,12 @@ const ProfileEditor = () => {
             </div>
           </div>
 
-          <button onClick={handleSave} disabled={saving} className="w-full sm:w-auto inline-flex items-center gap-2 px-6 py-3 rounded-lg bg-primary text-primary-foreground font-medium hover:bg-primary/90 transition-colors disabled:opacity-50">
-            <Save size={18} />
-            {saving ? "Saving..." : "Save Profile"}
-          </button>
+          <div className="sm:static fixed bottom-4 left-4 right-4 z-50 sm:z-auto">
+            <button onClick={handleSave} disabled={saving} className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-lg bg-primary text-primary-foreground font-medium hover:bg-primary/90 transition-colors disabled:opacity-50">
+              <Save size={18} />
+              {saving ? "Saving..." : "Save Profile"}
+            </button>
+          </div>
         </div>
       </div>
     </AdminLayout>
