@@ -9,7 +9,7 @@ import { projects } from "@/data/projects";
 import { blogPosts } from "@/data/blogPosts";
 import { skillGroups } from "@/data/skills";
 import heroBg from "@/assets/hero-bg.jpg";
-import { getDemoProfile, getRecentProjects } from "@/lib/firestore";
+import { getRecentProjectsGlobal } from "@/lib/firestore";
 import { useEffect, useState } from "react";
 
 const iconMap: Record<string, React.ReactNode> = {
@@ -39,12 +39,10 @@ const Index = () => {
   useEffect(() => {
     (async () => {
       try {
-        const demo = await getDemoProfile();
-        if (!demo) return;
-        const recent = await getRecentProjects(demo.id, 6);
+        const recent = await getRecentProjectsGlobal(6);
         if (recent && recent.length > 0) setFeaturedProjects(recent);
       } catch (err) {
-        console.error("Failed to load recent projects for home demo profile:", err);
+        console.error("Failed to load recent projects for home:", err);
       }
     })();
   }, []);
