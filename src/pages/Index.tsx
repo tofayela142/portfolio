@@ -40,7 +40,21 @@ const Index = () => {
     (async () => {
       try {
         const recent = await getRecentProjectsGlobal(6);
-        if (recent && recent.length > 0) setFeaturedProjects(recent);
+        console.debug("Index: recent projects fetched:", recent?.length, recent?.map?.((r: any) => ({ id: r.id, title: r.title })));
+        if (recent && recent.length > 0) {
+          const normalized = recent.map((p: any) => ({
+            id: p.id,
+            slug: p.slug || p.slug,
+            title: p.title || p.name || "Untitled",
+            description: p.description || p.excerpt || "",
+            category: p.category || p.cat || "other",
+            featured: !!p.featured,
+            techStack: p.tech_stack || p.techStack || p.tech || [],
+            githubUrl: p.github_url || p.githubUrl || p.github || "",
+            liveUrl: p.live_url || p.liveUrl || p.live || "",
+          }));
+          setFeaturedProjects(normalized);
+        }
       } catch (err) {
         console.error("Failed to load recent projects for home:", err);
       }
