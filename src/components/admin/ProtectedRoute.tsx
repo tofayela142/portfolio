@@ -1,18 +1,86 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { sendEmailVerification } from "firebase/auth";
+import { deleteDoc, doc } from "firebase/firestore";
 import { useAuth } from "@/contexts/AuthContext";
+import { db } from "@/lib/firebase";
 
 const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
-  const { user, loading } = useAuth();
+  const { user, loading, signOut } = useAuth();
   const navigate = useNavigate();
   const [sendingVerification, setSendingVerification] = useState(false);
+  const [deletingAccount, setDeletingAccount] = useState(false);
 
   useEffect(() => {
     if (!loading && !user) {
       navigate("/auth");
     }
   }, [user, loading, navigate]);
+
+  const handleResend = async () => {
+    if (!user) return;
+    setSendingVerification(true);
+    try {
+      await sendEmailVerification(user);
+      alert("Verification email sent. Please check your inbox.");
+    } catch (err: any) {
+      console.error("Failed to resend verification email", err);
+      alert(err?.message || "Failed to resend verification email.");
+    } finally {
+      setSendingVerification(false);
+    }
+  };
+
+  const handleDeleteAccount = async () => {
+    if (!user) return;
+    const ok = window.confirm('Delete your account? This will remove your profile and cannot be undone. Continue?');
+    if (!ok) return;
+    setDeletingAccount(true);
+    try {
+      try {
+        await deleteDoc(doc(db, "profiles", user.uid));
+      } catch (e) {
+        console.warn("Failed to delete profile doc (continuing):", e);
+      }
+      try {
+        await user.delete();
+      } catch (err: any) {
+        console.error("Failed to delete auth user:", err);
+        // If deletion requires recent login, sign out and direct user to re-login
+        if (err.code === "auth/requires-recent-login") {
+          alert("Please sign in again to delete your account.");
+          await signOut();
+          navigate("/auth");
+          return;
+        }
+        alert(err?.message || "Failed to delete account.");
+        return;
+      }
+      await signOut();
+      navigate("/");
+    } finally {
+      setDeletingAccount(false);
+    }
+  };
+
+  useEffect(() => {
+    let interval: number | undefined;
+    if (user && !user.emailVerified) {
+      interval = window.setInterval(async () => {
+        try {
+          await user.reload();
+          if (user.emailVerified) {
+            window.location.reload();
+          }
+        } catch (err) {
+          // ignore
+        }
+      }, 4000);
+    }
+    return () => {
+      if (interval) window.clearInterval(interval);
+    };
+  }, [user]);
 
   if (loading) {
     return (
@@ -28,22 +96,6 @@ const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
   if (!user) return null;
 
   if (!user.emailVerified) {
-    const handleResend = async () => {
-      if (!user) return;
-      setSendingVerification(true);
-      try {
-        await sendEmailVerification(user);
-        // We intentionally use a simple alert here to avoid pulling in extra UI.
-        // The main auth page also informs users to check their email.
-        alert("Verification email sent. Please check your inbox.");
-      } catch (err: any) {
-        console.error("Failed to resend verification email", err);
-        alert(err?.message || "Failed to resend verification email.");
-      } finally {
-        setSendingVerification(false);
-      }
-    };
-
     return (
       <div className="min-h-screen flex items-center justify-center bg-background px-4">
         <div className="max-w-md w-full glass rounded-2xl p-8 text-center">
@@ -59,7 +111,7 @@ const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
             </p>
           </div>
           <p className="text-xs text-muted-foreground mb-6">
-            After you verify, refresh this page or sign in again to continue.
+            After you verify, this page will automatically detect it and continue.
           </p>
           <button
             onClick={handleResend}

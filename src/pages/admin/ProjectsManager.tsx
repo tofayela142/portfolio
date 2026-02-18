@@ -158,11 +158,11 @@ const ProjectsManager = () => {
             </div>
           </div>
 
-          <div className="flex gap-3">
-            <button onClick={handleSave} disabled={saving} className="inline-flex items-center gap-2 px-6 py-2.5 rounded-lg bg-primary text-primary-foreground font-medium hover:bg-primary/90 transition-colors disabled:opacity-50">
+          <div className="flex flex-col sm:flex-row gap-3">
+            <button onClick={handleSave} disabled={saving} className="w-full sm:w-auto inline-flex items-center gap-2 px-6 py-2.5 rounded-lg bg-primary text-primary-foreground font-medium hover:bg-primary/90 transition-colors disabled:opacity-50">
               <Save size={16} /> {saving ? "Saving..." : "Save"}
             </button>
-            <button onClick={() => setEditing(null)} className="px-6 py-2.5 rounded-lg glass text-muted-foreground hover:text-foreground transition-all">Cancel</button>
+            <button onClick={() => setEditing(null)} className="w-full sm:w-auto px-6 py-2.5 rounded-lg glass text-muted-foreground hover:text-foreground transition-all">Cancel</button>
           </div>
         </div>
       </AdminLayout>
@@ -171,13 +171,13 @@ const ProjectsManager = () => {
 
   return (
     <AdminLayout title="Projects Manager">
-      <button onClick={() => setEditing({ ...emptyProject })} className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-primary text-primary-foreground font-medium hover:bg-primary/90 transition-colors mb-6">
+      <button onClick={() => setEditing({ ...emptyProject })} className="w-full sm:w-auto inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-primary text-primary-foreground font-medium hover:bg-primary/90 transition-colors mb-6">
         <Plus size={16} /> New Project
       </button>
 
       <div className="space-y-3">
         {projects.map((project) => (
-          <div key={project.id} className="glass rounded-xl p-4 flex items-center justify-between gap-4">
+          <div key={project.id} className="glass rounded-xl p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-2 mb-1">
                 <h3 className="font-heading font-semibold text-foreground truncate">{project.title}</h3>
@@ -190,7 +190,7 @@ const ProjectsManager = () => {
                 </span>
               </div>
             </div>
-            <div className="flex items-center gap-1">
+            <div className="flex items-center gap-1 mt-3 sm:mt-0">
               <button onClick={() => toggleStatus(project.id, project.status)} className="p-2 rounded-lg text-muted-foreground hover:text-foreground hover:bg-secondary transition-all" title={project.status === "published" ? "Unpublish" : "Publish"}>
                 {project.status === "published" ? <EyeOff size={16} /> : <Eye size={16} />}
               </button>

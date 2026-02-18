@@ -36,7 +36,7 @@ const ResumeManager = () => {
     let newItem: any = { user_id: user.uid, sort_order: data[activeTab].length };
 
     switch (activeTab) {
-      case "education": newItem = { ...newItem, institution: "", status: "", department: "", startYear: new Date().getFullYear(), endYear: new Date().getFullYear(), cgpa: null, others: "" }; break;
+      case "education": newItem = { ...newItem, institution: "", degree: "", department: "", startYear: new Date().getFullYear(), endYear: new Date().getFullYear(), cgpa: null, others: "" }; break;
       case "experience": newItem = { ...newItem, company: "", position: "", location: "", start_date: "", end_date: "", is_current: false, description: "" }; break;
       case "skill_groups": newItem = { ...newItem, group_name: "", skills: [] }; break;
       case "languages": newItem = { ...newItem, language_name: "", proficiency: "intermediate" }; break;
@@ -94,10 +94,10 @@ const ResumeManager = () => {
                 placeholder="University (searchable)"
               />
               <Combobox 
-                value={item.status} 
-                onValueChange={(e) => updateItem(item.id, "status", e)} 
+                value={item.degree} 
+                onValueChange={(e) => updateItem(item.id, "degree", e)} 
                 suggestions={educationStatuses}
-                placeholder="Degree/Status (BSc, MSc, etc.)"
+                placeholder="Degree (BSc, MSc, etc.)"
               />
             </div>
             <div className="grid grid-cols-1 gap-3">
@@ -178,7 +178,7 @@ const ResumeManager = () => {
             <button
               key={tab.key}
               onClick={() => setActiveTab(tab.key)}
-              className={`flex items-center gap-2 px-5 py-2 whitespace-nowrap min-w-[120px] text-sm font-medium rounded-lg transition-all ${
+              className={`flex items-center gap-2 px-5 py-2 min-w-[96px] text-sm font-medium rounded-lg transition-all ${
                 activeTab === tab.key ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"
               }`}
             >
@@ -191,20 +191,22 @@ const ResumeManager = () => {
 
       <div className="space-y-3">
         {data[activeTab].map((item) => (
-          <div key={item.id} className="glass rounded-xl p-4 flex gap-3 items-start">
+          <div key={item.id} className="glass rounded-xl p-4 flex flex-col sm:flex-row gap-3 items-start">
             <div className="flex-1">{renderFields(item)}</div>
-            <button onClick={() => deleteItem(item.id)} className="p-2 rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-all">
-              <Trash2 size={16} />
-            </button>
+            <div className="flex-shrink-0 mt-3 sm:mt-0">
+              <button onClick={() => deleteItem(item.id)} className="p-2 rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-all">
+                <Trash2 size={16} />
+              </button>
+            </div>
           </div>
         ))}
       </div>
 
-      <div className="flex gap-3 mt-6">
-        <button onClick={addItem} className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg glass text-foreground font-medium hover:border-primary/30 transition-all">
+      <div className="flex flex-col sm:flex-row gap-3 mt-6">
+        <button onClick={addItem} className="w-full sm:w-auto inline-flex items-center gap-2 px-4 py-2.5 rounded-lg glass text-foreground font-medium hover:border-primary/30 transition-all">
           <Plus size={16} /> Add {activeTab === "skill_groups" ? "Skill Group" : activeTab.slice(0, -1).replace(/_/g, " ")}
         </button>
-        <button onClick={saveAll} disabled={saving} className="inline-flex items-center gap-2 px-6 py-2.5 rounded-lg bg-primary text-primary-foreground font-medium hover:bg-primary/90 transition-colors disabled:opacity-50">
+        <button onClick={saveAll} disabled={saving} className="w-full sm:w-auto inline-flex items-center gap-2 px-6 py-2.5 rounded-lg bg-primary text-primary-foreground font-medium hover:bg-primary/90 transition-colors disabled:opacity-50">
           <Save size={16} /> {saving ? "Saving..." : "Save All"}
         </button>
       </div>

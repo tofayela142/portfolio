@@ -84,7 +84,7 @@ const Inbox = () => {
       <div className="space-y-3">
         {messages.map((msg) => (
           <div key={msg.id} className={`glass rounded-xl p-5 ${!msg.read ? "border-primary/30" : ""}`}>
-            <div className="flex items-start justify-between gap-4">
+            <div className="flex flex-col sm:flex-row items-start justify-between gap-4">
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2 mb-1">
                   <h3 className="font-heading font-semibold text-foreground">{msg.subject}</h3>
@@ -93,10 +93,10 @@ const Inbox = () => {
                 <p className="text-sm text-muted-foreground mb-2">
                   From: <span className="text-foreground">{msg.name}</span> ({msg.email})
                 </p>
-                <p className="text-sm text-muted-foreground">{msg.message}</p>
+                <p className="text-sm text-muted-foreground break-words whitespace-pre-wrap">{msg.message}</p>
                 <p className="text-xs text-muted-foreground/60 mt-2">{msg.created_at ? new Date(msg.created_at).toLocaleString() : ""}</p>
               </div>
-              <div className="flex items-center gap-1 flex-shrink-0">
+              <div className="flex items-center gap-1 flex-shrink-0 mt-3 sm:mt-0">
                 <button onClick={() => toggleRead(msg.id, msg.read)} className="p-2 rounded-lg text-muted-foreground hover:text-primary hover:bg-primary/10 transition-all">
                   {msg.read ? <Mail size={16} /> : <MailOpen size={16} />}
                 </button>

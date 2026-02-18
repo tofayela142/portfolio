@@ -6,6 +6,7 @@ import { FolderOpen, BookOpen, MessageSquare, User, GraduationCap, Briefcase, Co
 import { formatCategory } from "@/lib/utils";
 import { getRecentProjects, getProjects, getPosts, getResumeSection, incrementPortfolioFollow, isDemoUsername, DEMO_SOCIAL_LINKS } from "@/lib/firestore";
 import PortfolioLayout, { usePortfolioProfile } from "@/components/portfolio/PortfolioLayout";
+import { useAuth } from "@/contexts/AuthContext";
 
 const iconMap: Record<string, any> = {
   "programming": Code2,
@@ -30,6 +31,7 @@ const getGroupIcon = (name: string) => {
 
 const PortfolioHomeContent = () => {
   const profile = usePortfolioProfile();
+  if (!profile) return null;
   const queryClient = useQueryClient();
   const [projects, setProjects] = useState<any[]>([]);
   const [allProjects, setAllProjects] = useState<any[]>([]);
@@ -41,14 +43,16 @@ const PortfolioHomeContent = () => {
   const [refetchTrigger, setRefetchTrigger] = useState(0);
 
   useEffect(() => {
-    const uid = profile.id;
-    getRecentProjects(uid, 4).then(setProjects);
+    const uid = profile?.id;
+    if (!uid) return;
+    // Show 6 recent items on the portfolio home (rest available on full pages)
+    getRecentProjects(uid, 6).then(setProjects);
     getProjects(uid, true).then(setAllProjects);
-    getPosts(uid, true).then((d) => setPosts(d.slice(0, 3)));
+    getPosts(uid, true).then((d) => setPosts(d.slice(0, 6)));
     getResumeSection(uid, "education").then(setEducation);
     getResumeSection(uid, "experience").then(setExperience);
     getResumeSection(uid, "skill_groups").then(setSkillGroups);
-  }, [profile.id, refetchTrigger]);
+  }, [profile?.id, refetchTrigger]);
 
   // Refetch data periodically (useful after returning from admin dashboard)
   useEffect(() => {
@@ -102,6 +106,8 @@ const PortfolioHomeContent = () => {
 
   const totalTech = new Set(skillGroups.flatMap(g => g.skills || [])).size;
   const categories = new Set(allProjects.map(() => "").filter(Boolean));
+
+  const { isDeveloperAdmin } = useAuth();
 
   return (
     <>
@@ -256,39 +262,41 @@ const PortfolioHomeContent = () => {
                       <GraduationCap size={20} className="text-primary" />
                     </div>
                     <div className="min-w-0 flex-1 space-y-1">
-                      {/* Line 1: Degree and Department (Bold, Base Size) */}
-                      <p className="text-base font-semibold text-foreground">
-                        {edu.status}
-                        {(edu.department || edu.fieldOfStudy || edu.field_of_study) && ` in ${edu.department || edu.fieldOfStudy || edu.field_of_study}`}
-                      </p>
+                      {/* Line 1: Degree + Field of Study */}
+                      {(() => {
+                        const degree = edu.degree || edu.status || "";
+                        const field = edu.fieldOfStudy || edu.field_of_study || edu.department || "";
+                        if (!degree && !field) return null;
+                        return (
+                          <p className="text-base font-semibold text-foreground">
+                            {degree}{field ? ` in ${field}` : ""}
+                          </p>
+                        );
+                      })()}
 
-                      {/* Line 2: Institution (Primary Color, Medium) */}
+                      {/* Line 2: Institution */}
                       {edu.institution && (
-                        <p className="text-sm font-medium text-primary">
-                          {edu.institution}
-                        </p>
+                        <p className="text-sm font-medium text-primary">{edu.institution}</p>
                       )}
 
-                      {/* Line 3: Years + Optional Location (Muted, Small) */}
-                      {(edu.startYear || edu.endYear) && (
-                        <p className="text-sm text-muted-foreground">
-                          {edu.startYear || (edu.start_date && new Date(edu.start_date).getFullYear())}
-                          {edu.endYear ? ` – ${edu.endYear}` : ""}
-                        </p>
-                      )}
+                      {/* Line 3: Years */}
+                      {(() => {
+                        const start = edu.startYear || (edu.start_date && new Date(edu.start_date).getFullYear());
+                        const end = edu.endYear || (edu.end_date && new Date(edu.end_date).getFullYear());
+                        if (!start && !end) return null;
+                        return (
+                          <p className="text-sm text-muted-foreground">{start || ""}{end ? ` – ${end}` : ""}</p>
+                        );
+                      })()}
 
-                      {/* Line 4: CGPA (Optional) */}
+                      {/* Line 4: CGPA (optional) */}
                       {edu.cgpa != null && (
-                        <p className="text-sm text-muted-foreground">
-                          CGPA: {edu.cgpa.toFixed(2)}
-                        </p>
+                        <p className="text-sm text-muted-foreground">CGPA: {Number(edu.cgpa).toFixed(2)}</p>
                       )}
 
-                      {/* Line 5: Other Info (Optional) */}
+                      {/* Line 5: Other Info (optional) */}
                       {edu.others && (
-                        <p className="text-sm text-muted-foreground">
-                          {edu.others}
-                        </p>
+                        <p className="text-sm text-muted-foreground">{edu.others}</p>
                       )}
                     </div>
                   </div>
@@ -388,8 +396,8 @@ const PortfolioHomeContent = () => {
         </div>
       </section>
 
-      {/* Recent Projects */}
-      {projects.length > 0 && (
+      {/* Recent Projects (visible to developer admins only) */}
+      {isDeveloperAdmin && projects.length > 0 && (
         <section className="py-12">
           <div className="container-narrow">
             <div className="text-center mb-6">
@@ -458,7 +466,7 @@ const PortfolioHomeContent = () => {
                       <h3 className="font-heading font-semibold text-white mb-2 text-lg">{post.title}</h3>
                       <p className="text-sm text-muted-foreground line-clamp-2 mb-4">{post.excerpt}</p>
                       <div className="flex items-center gap-4 text-xs text-muted-foreground/60">
-                        <span className="inline-flex items-center gap-1"><Calendar size={12} /> {new Date(post.created_at).toLocaleDateString("en", { month: "short", day: "numeric", year: "numeric" })}</span>
+                        <span className="inline-flex items-center gap-1"><Calendar size={12} /> {new Date(post.created_at || post.published_at || post.updated_at || Date.now()).toLocaleDateString("en", { month: "short", day: "numeric", year: "numeric" })}</span>
                         <span className="inline-flex items-center gap-1"><Clock size={12} /> {post.reading_time || "5 min read"}</span>
                       </div>
                     </div>

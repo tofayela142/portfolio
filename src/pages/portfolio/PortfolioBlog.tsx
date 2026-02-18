@@ -7,13 +7,16 @@ import PortfolioLayout, { usePortfolioProfile } from "@/components/portfolio/Por
 
 const PortfolioBlogContent = () => {
   const profile = usePortfolioProfile();
+  if (!profile) return null;
   const [posts, setPosts] = useState<any[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
   const [activeTag, setActiveTag] = useState<string | null>(null);
 
   useEffect(() => {
-    getPosts(profile.id, true).then(setPosts);
-  }, [profile.id]);
+    const uid = profile?.id;
+    if (!uid) return;
+    getPosts(uid, true).then(setPosts);
+  }, [profile?.id]);
 
   const allTags = Array.from(new Set(posts.flatMap((p) => p.tags || [])));
   const filtered = posts.filter((post) => {

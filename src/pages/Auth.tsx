@@ -9,7 +9,7 @@ import {
   onAuthStateChanged,
 } from "firebase/auth";
 import { auth } from "@/lib/firebase";
-import { setProfile, isUsernameAvailable, incrementPortfolioCreationCount } from "@/lib/firestore";
+import { setProfile, isUsernameAvailable, incrementPortfolioCreationCount, getProfileByUserId } from "@/lib/firestore";
 import { useToast } from "@/hooks/use-toast";
 import Layout from "@/components/layout/Layout";
 import { z } from "zod";
@@ -44,10 +44,20 @@ const Auth = () => {
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (user) => {
-      if (user) navigate("/admin");
+      if (!user) return;
+      (async () => {
+        try {
+          const profile = await getProfileByUserId(user.uid);
+          if (profile && profile.username) {
+            window.location.href = "/admin";
+          }
+        } catch (e) {
+          console.error("Auth redirect check failed:", e);
+        }
+      })();
     });
     return () => unsubscribe();
-  }, [navigate]);
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -58,6 +68,8 @@ const Auth = () => {
       if (isLogin) {
         const validated = loginSchema.parse({ email, password });
         await signInWithEmailAndPassword(auth, validated.email, validated.password);
+        // After sign-in, navigate to admin so ProtectedRoute can show verification state if needed
+        window.location.href = "/admin";
       } else {
         const validated = signupSchema.parse({ email, password, name, username });
         const available = await isUsernameAvailable(validated.username);
@@ -83,14 +95,19 @@ const Auth = () => {
           github_url: null,
           linkedin_url: null,
           email_public: null,
+          portfolioCreated: true,
+          created_at: new Date().toISOString(),
         });
         // Count new portfolio creation on signup
+        console.log(`[Auth] New signup: ${validated.username} (${newUser.uid}). Incrementing portfolio count...`);
         await incrementPortfolioCreationCount();
+        console.log(`[Auth] Portfolio count incremented for user: ${validated.username}`);
         toast({
           title: "Account created!",
           description: "Please check your email to verify your account before logging in.",
         });
-        setIsLogin(true);
+        // Redirect to admin so the verification page is shown (ProtectedRoute will detect verification)
+        window.location.href = "/admin";
       }
     } catch (err: any) {
       if (err instanceof z.ZodError) {

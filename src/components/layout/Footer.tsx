@@ -1,4 +1,5 @@
 import { Github, Linkedin, Mail } from "lucide-react";
+import { Link } from "react-router-dom";
 
 const Footer = () => {
   return (
@@ -31,6 +32,12 @@ const Footer = () => {
                 <Mail size={20} />
               </a>
             </div>
+          </div>
+
+          <div className="w-full text-center">
+            <Link to="/all-users" className="text-sm text-primary hover:underline">
+              View all portfolio users
+            </Link>
           </div>
 
           <div className="pt-4 border-t border-border/50 w-full text-center space-y-1">

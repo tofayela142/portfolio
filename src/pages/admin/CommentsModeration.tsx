@@ -77,16 +77,16 @@ const CommentsModeration = () => {
           <div className="space-y-3">
             {pending.map(({ comment, postTitle, postId }) => (
               <div key={comment.id + postId} className="glass rounded-xl p-4 border-yellow-500/20">
-                <div className="flex items-start justify-between gap-4">
+                <div className="flex flex-col sm:flex-row items-start justify-between gap-4">
                   <div className="flex-1">
                     <p className="text-xs text-muted-foreground mb-1">
                       On: <span className="text-primary">{postTitle}</span>
                     </p>
                     <p className="text-sm font-medium text-foreground">{comment.author_name}</p>
-                    <p className="text-sm text-muted-foreground mt-1">{comment.comment_text}</p>
+                    <p className="text-sm text-muted-foreground mt-1 break-words whitespace-pre-wrap">{comment.comment_text}</p>
                     <p className="text-xs text-muted-foreground/60 mt-2">{comment.created_at ? new Date(comment.created_at).toLocaleString() : ""}</p>
                   </div>
-                  <div className="flex gap-1 flex-shrink-0">
+                  <div className="flex gap-1 flex-shrink-0 mt-3 sm:mt-0">
                     <button onClick={() => approve(postId, comment.id)} className="p-2 rounded-lg text-muted-foreground hover:text-green-400 hover:bg-green-500/10 transition-all">
                       <Check size={16} />
                     </button>

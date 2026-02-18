@@ -8,6 +8,7 @@ import PortfolioLayout, { usePortfolioProfile } from "@/components/portfolio/Por
 
 const PortfolioBlogPostContent = () => {
   const profile = usePortfolioProfile();
+  if (!profile) return null;
   const { slug } = useParams<{ slug: string }>();
   const { toast } = useToast();
   const [post, setPost] = useState<any>(null);
@@ -20,24 +21,27 @@ const PortfolioBlogPostContent = () => {
 
   useEffect(() => {
     if (!slug) return;
-    const uid = profile.id;
+    const uid = profile?.id;
+    if (!uid) return;
     getPostBySlug(uid, slug).then((data) => {
       setPost(data);
       if (data) getComments(uid, data.id).then(setComments);
     });
-  }, [profile.id, slug]);
+  }, [profile?.id, slug]);
 
   // Increment view count with simple per-session throttling
   useEffect(() => {
     if (!post) return;
     if (typeof window === "undefined") return;
-    const key = `viewed_post_${profile.id}_${post.id}`;
+    const uid = profile?.id;
+    if (!uid) return;
+    const key = `viewed_post_${uid}_${post.id}`;
     if (sessionStorage.getItem(key)) return;
-    incrementPostView(profile.id, post.id).catch((err) => {
+    incrementPostView(uid, post.id).catch((err) => {
       console.error("Failed to increment post view", err);
     });
     sessionStorage.setItem(key, "1");
-  }, [post, profile.id]);
+  }, [post, profile?.id]);
 
   const handleComment = async (e: React.FormEvent) => {
     e.preventDefault();

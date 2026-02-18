@@ -1,7 +1,7 @@
 import { useEffect, useState, ReactNode, createContext, useContext, useMemo } from "react";
-import { useParams, Link, useLocation } from "react-router-dom";
+import { useParams, Link, useLocation, useNavigate } from "react-router-dom";
 import { getProfileByUsername, getTheme, isDemoUsername, getGlobalStats, incrementSiteVisit } from "@/lib/firestore";
-import { User } from "lucide-react";
+import { User, Users, Menu, X } from "lucide-react";
 
 export interface PortfolioProfile {
   id: string;
@@ -20,9 +20,13 @@ export interface PortfolioProfile {
 
 const PortfolioContext = createContext<PortfolioProfile | null>(null);
 
-export const usePortfolioProfile = () => {
+export const usePortfolioProfile = (): PortfolioProfile | null => {
   const profile = useContext(PortfolioContext);
-  if (!profile) throw new Error("usePortfolioProfile must be used within PortfolioLayout");
+  // In production we prefer returning null so callers can guard safely.
+  // In development throw to help catch incorrect usage.
+  if (!profile && process.env.NODE_ENV !== "production") {
+    throw new Error("usePortfolioProfile must be used within PortfolioLayout");
+  }
   return profile;
 };
 
@@ -73,7 +77,9 @@ const PortfolioLayout = ({ children, forceUsername }: PortfolioLayoutProps) => {
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
   const [globalStats, setGlobalStats] = useState<{ visits: number; portfoliosCreated: number } | null>(null);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const location = useLocation();
+  const navigate = useNavigate();
 
   useEffect(() => {
     if (!username) return;
@@ -102,12 +108,14 @@ const PortfolioLayout = ({ children, forceUsername }: PortfolioLayoutProps) => {
             .catch(() => setLoading(false));
           // Load platform-wide stats for footer (visits, portfoliosCreated)
           getGlobalStats()
-            .then((s) => setGlobalStats(s))
-            .catch(() => {});
-          // Increment global site visits (throttled inside incrementSiteVisit)
-          try {
-            incrementSiteVisit().catch(() => {});
-          } catch {}
+            .then((s) => {
+              console.log("[PortfolioLayout] Global stats loaded:", JSON.stringify(s));
+              console.log("[PortfolioLayout] portfoliosCreated value:", s.portfoliosCreated);
+              setGlobalStats(s);
+            })
+            .catch((err) => {
+              console.error("[PortfolioLayout] Failed to load global stats:", err);
+            });
         } else {
           setNotFound(true);
           setLoading(false);
@@ -118,6 +126,30 @@ const PortfolioLayout = ({ children, forceUsername }: PortfolioLayoutProps) => {
         setLoading(false);
       });
   }, [username]);
+
+  // Count a visit on every navigation within the portfolio (counts multiple visits
+  // by the same user/device). Refresh the global stats after incrementing.
+  useEffect(() => {
+    if (!username) return;
+    (async () => {
+      try {
+        await incrementSiteVisit();
+        const updated = await getGlobalStats();
+        console.log("[PortfolioLayout] Updated stats from navigation:", JSON.stringify(updated));
+        console.log("[PortfolioLayout] Setting globalStats with portfoliosCreated:", updated.portfoliosCreated);
+        setGlobalStats(updated);
+      } catch (err) {
+        console.error("[PortfolioLayout] Error refreshing stats on navigation:", err);
+      }
+    })();
+  }, [username, location.pathname]);
+
+  // Debug effect: log globalStats whenever it changes
+  useEffect(() => {
+    if (globalStats) {
+      console.log("[PortfolioLayout] globalStats state changed:", JSON.stringify(globalStats));
+    }
+  }, [globalStats]);
 
   // Update document title and meta description whenever profile changes
   useEffect(() => {
@@ -151,10 +183,55 @@ const PortfolioLayout = ({ children, forceUsername }: PortfolioLayoutProps) => {
   const fontImportUrl = theme ? (fontPresetMap[theme.font_preset]?.import || "") : "";
   const isDark = !theme || theme.mode === "dark";
 
+  // Render a skeleton layout while loading to avoid a black flash
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-background">
-        <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+      <div style={{ ...themeStyle, fontFamily: "var(--font-body)" }} className="min-h-screen flex flex-col bg-background text-foreground">
+        <nav className="fixed top-0 left-0 right-0 z-50 glass">
+          <div className="max-w-6xl mx-auto flex items-center justify-between h-16 px-4">
+            <div className="flex items-center gap-2">
+              <div className="w-8 h-8 rounded-full bg-card/60 animate-pulse" />
+              <div className="h-4 w-40 bg-card/60 rounded-md animate-pulse" />
+            </div>
+            <div className="flex items-center gap-2">
+              <div className="h-3 w-14 bg-card/60 rounded-md animate-pulse" />
+              <div className="h-3 w-10 bg-card/60 rounded-md animate-pulse md:hidden" />
+            </div>
+          </div>
+        </nav>
+
+        <main className="flex-1 pt-16">
+          <section className="min-h-[60vh] flex items-center">
+            <div className="container-narrow w-full">
+              <div className="grid grid-cols-1 md:grid-cols-[auto_1fr] gap-10 items-center">
+                <div className="w-48 h-48 md:w-56 md:h-56 rounded-full bg-card/60 animate-pulse" />
+                <div className="space-y-4">
+                  <div className="h-8 w-64 bg-card/60 rounded-md animate-pulse" />
+                  <div className="h-4 w-96 bg-card/60 rounded-md animate-pulse" />
+                  <div className="flex gap-3 mt-4">
+                    <div className="h-10 w-32 bg-card/60 rounded-md animate-pulse" />
+                    <div className="h-10 w-32 bg-card/60 rounded-md animate-pulse" />
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section className="py-4 px-4 md:px-6">
+            <div className="container-narrow">
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
+                {Array.from({ length: 4 }).map((_, i) => (
+                  <div key={i} className="glass rounded-xl px-6 py-4 border border-border/50 animate-pulse" />
+                ))}
+              </div>
+            </div>
+          </section>
+        </main>
+
+        <footer className="border-t border-border/50 bg-card/30 py-6 px-4 text-center space-y-1">
+          <div className="h-4 w-48 bg-card/60 rounded-md mx-auto animate-pulse" />
+          <div className="h-3 w-32 bg-card/50 rounded-md mx-auto animate-pulse" />
+        </footer>
       </div>
     );
   }
@@ -197,6 +274,7 @@ const PortfolioLayout = ({ children, forceUsername }: PortfolioLayoutProps) => {
               </span>
             </Link>
 
+            {/* Desktop Navigation */}
             <div className="hidden md:flex items-center gap-1">
               {navLinks.map((link) => (
                 <Link
@@ -212,19 +290,55 @@ const PortfolioLayout = ({ children, forceUsername }: PortfolioLayoutProps) => {
                 </Link>
               ))}
             </div>
+
+            {/* Mobile Menu Toggle */}
+            <button
+              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+              className="md:hidden p-2 rounded-lg hover:bg-secondary transition-colors"
+            >
+              {mobileMenuOpen ? (
+                <X size={20} className="text-foreground" />
+              ) : (
+                <Menu size={20} className="text-foreground" />
+              )}
+            </button>
           </div>
+
+          {/* Mobile Navigation Dropdown */}
+          {mobileMenuOpen && (
+            <div className="md:hidden border-t border-border/50 bg-card/50 backdrop-blur-sm">
+              <div className="container-narrow py-2">
+                {navLinks.map((link) => (
+                  <Link
+                    key={link.to}
+                    to={link.to}
+                    onClick={() => setMobileMenuOpen(false)}
+                    className={`block px-4 py-2 text-sm font-medium rounded-lg transition-all ${
+                      location.pathname === link.to
+                        ? "text-primary bg-primary/10"
+                        : "text-muted-foreground hover:text-foreground hover:bg-secondary"
+                    }`}
+                  >
+                    {link.label}
+                  </Link>
+                ))}
+              </div>
+            </div>
+          )}
         </nav>
 
-        <main className="flex-1 pt-16">{children}</main>
+        <main className={`flex-1 pt-16 transition-opacity duration-500 ${loading ? "opacity-0" : "opacity-100"}`}>{children}</main>
 
         {/* Platform Statistics (same structure as Home / Developer page) */}
-        {globalStats && (
-          <section className="py-12 bg-card/30 border-t border-border/50">
+        {globalStats && isDemoUsername(username || "") && (
+          <>
+            {console.log("[PortfolioLayout RENDER] About to render stats with portfoliosCreated:", globalStats.portfoliosCreated)}
+            <section className="py-12 bg-card/30 border-t border-border/50">
             <div className="container-narrow">
               <div className="text-center mb-6">
                 <h2 className="text-2xl font-heading font-bold text-foreground">Platform Statistics</h2>
               </div>
-              <div className="flex flex-wrap items-center justify-center gap-8 text-sm">
+              <div className="flex flex-wrap items-center justify-center gap-8 text-sm mb-8">
                 <div className="glass rounded-xl px-6 py-4 border border-border/50">
                   <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Total Site Visits</p>
                   <p className="text-2xl font-heading font-bold text-primary">{globalStats.visits.toLocaleString()}</p>
@@ -234,8 +348,18 @@ const PortfolioLayout = ({ children, forceUsername }: PortfolioLayoutProps) => {
                   <p className="text-2xl font-heading font-bold text-primary">{globalStats.portfoliosCreated.toLocaleString()}</p>
                 </div>
               </div>
+              <div className="flex justify-center">
+                <button
+                  onClick={() => navigate("/all-users")}
+                  className="inline-flex items-center gap-2 px-6 py-3 bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg font-medium transition-colors"
+                >
+                  <Users size={18} />
+                  All Portfolio Users
+                </button>
+              </div>
             </div>
           </section>
+          </>
         )}
 
         <footer className="border-t border-border/50 bg-card/30 py-6 px-4 text-center space-y-1">

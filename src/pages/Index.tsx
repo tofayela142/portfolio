@@ -9,6 +9,8 @@ import { projects } from "@/data/projects";
 import { blogPosts } from "@/data/blogPosts";
 import { skillGroups } from "@/data/skills";
 import heroBg from "@/assets/hero-bg.jpg";
+import { getRecentProjectsGlobal } from "@/lib/firestore";
+import { useEffect, useState } from "react";
 
 const iconMap: Record<string, React.ReactNode> = {
   Code2: <Code2 size={24} />,
@@ -32,7 +34,53 @@ const stats = [
 ];
 
 const Index = () => {
-  const featuredProjects = projects.filter((p) => p.featured);
+  const [featuredProjects, setFeaturedProjects] = useState(() => {
+    // Always start with static featured projects as fallback
+    const staticFeatured = projects.filter((p) => p.featured);
+    console.debug("Index.tsx: Initializing with", staticFeatured.length, "static featured projects");
+    return staticFeatured;
+  });
+  const [projectsFetchCount, setProjectsFetchCount] = useState(0);
+  const [projectsLoading, setProjectsLoading] = useState(true);
+
+  useEffect(() => {
+    (async () => {
+      try {
+        console.debug("Index.tsx: Fetching recent projects from Firestore...");
+        setProjectsLoading(true);
+        const recent = await getRecentProjectsGlobal(6);
+        
+        console.debug("Index.tsx: getRecentProjectsGlobal returned", recent?.length || 0, "projects");
+        console.debug("Index.tsx: Projects:", recent?.map?.((r: any) => ({ id: r.id, title: r.title, status: r.status })));
+        
+        if (recent && recent.length > 0) {
+          setProjectsFetchCount(recent.length);
+          const normalized = recent.map((p: any) => ({
+            id: p.id,
+            slug: p.slug || p.id || "untitled",
+            title: p.title || p.name || "Untitled",
+            description: p.description || p.excerpt || "",
+            category: p.category || p.cat || "other",
+            featured: !!p.featured,
+            techStack: p.tech_stack || p.techStack || p.tech || [],
+            githubUrl: p.github_url || p.githubUrl || p.github || "",
+            liveUrl: p.live_url || p.liveUrl || p.live || "",
+          }));
+          console.debug("Index.tsx: Normalized and setting", normalized.length, "projects from Firestore");
+          setFeaturedProjects(normalized);
+        } else {
+          console.warn("Index.tsx: No published projects found from Firestore, keeping static featured projects");
+          setProjectsFetchCount(0);
+        }
+      } catch (err) {
+        console.error("Index.tsx: Failed to load recent projects for home:", err);
+        setProjectsFetchCount(-1);
+        console.warn("Index.tsx: Keeping static featured projects as fallback");
+      } finally {
+        setProjectsLoading(false);
+      }
+    })();
+  }, []);
 
   // Ensure a sensible demo title for SEO
   if (typeof document !== "undefined") {
@@ -41,6 +89,11 @@ const Index = () => {
 
   return (
     <Layout>
+      {process.env.NODE_ENV === "development" && (
+        <div className="bg-yellow-500/20 border border-yellow-500/50 text-yellow-100 px-4 py-2 text-center text-sm sticky top-0 z-40">
+          🔍 DEBUG: {projectsLoading ? "Loading..." : projectsFetchCount > 0 ? `${projectsFetchCount} recent projects from Firestore` : projectsFetchCount === -1 ? "Error loading from Firestore, using fallback" : "Showing static featured projects"} | Total: {featuredProjects.length}
+        </div>
+      )}
       {/* Hero Section */}
       <section className="relative min-h-[90vh] flex items-center overflow-hidden">
         <div
@@ -139,21 +192,35 @@ const Index = () => {
       </section>
 
       {/* Featured Projects */}
-      <section className="section-padding">
+      <section className="section-padding bg-red-500/5">
         <div className="container-narrow">
           <SectionHeading
             label="Portfolio"
             title="Featured Projects"
             description="Highlighted projects showcasing Android development, IoT systems, and research work."
           />
+          <div className="mb-6 p-4 bg-orange-500/20 border-2 border-orange-500 text-orange-100 rounded-lg text-center">
+            <div className="font-bold text-lg">🔍 FEATURED PROJECTS SECTION</div>
+            <div className="text-sm mt-2">{featuredProjects.length} projects loaded | Loading: {projectsLoading ? "yes" : "no"}</div>
+          </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {featuredProjects.map((project, index) => (
-              <ProjectCard
-                key={project.id}
-                project={project}
-                index={index}
-              />
-            ))}
+            {featuredProjects && featuredProjects.length > 0 ? (
+              featuredProjects.map((project, index) => {
+                console.log("Rendering project card:", project.id, project.title);
+                return (
+                  <ProjectCard
+                    key={project.id}
+                    project={project}
+                    index={index}
+                  />
+                );
+              })
+            ) : (
+              <div className="col-span-full text-center py-12 bg-blue-500/10 border-2 border-blue-500 rounded-lg">
+                <div className="text-xl font-semibold text-blue-300">No projects available</div>
+                <div className="text-sm text-muted-foreground mt-2">Please check back soon or view all projects below</div>
+              </div>
+            )}
           </div>
           <div className="text-center mt-8">
             <Link

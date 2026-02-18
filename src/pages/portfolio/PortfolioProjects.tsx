@@ -7,21 +7,24 @@ import { ExternalLink, Github } from "lucide-react";
 
 const PortfolioProjectsContent = () => {
   const profile = usePortfolioProfile();
+  if (!profile) return null;
   const [projects, setProjects] = useState<any[]>([]);
   const [activeCategory, setActiveCategory] = useState("all");
 
   useEffect(() => {
     (async () => {
+      const uid = profile?.id;
+      if (!uid) return;
       try {
-        const list = await getProjects(profile.id, true);
-        console.debug("getProjects fetched:", `profiles/${profile.id}/projects`, { count: list.length, ids: list.map((p) => p.id) });
+        const list = await getProjects(uid, true);
+        console.debug("getProjects fetched:", `profiles/${uid}/projects`, { count: list.length, ids: list.map((p) => p.id) });
         setProjects(list);
       } catch (err: any) {
-        console.error("Failed to load projects for profile:", profile.id, err?.message || err);
+        console.error("Failed to load projects for profile:", uid, err?.message || err);
         setProjects([]);
       }
     })();
-  }, [profile.id]);
+  }, [profile?.id]);
 
   const categories = ["all", ...Array.from(new Set(projects.map((p) => p.category)))];
   const filtered = activeCategory === "all" ? projects : projects.filter((p) => p.category === activeCategory);

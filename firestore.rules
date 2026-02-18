@@ -1,43 +1,83 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Global stats: anyone can read; allow increment for site visits (anon) and portfolio count (auth)
+    // Helpers
+    function isSignedIn() { return request.auth != null; }
+    function allowedCounters() { return ['visits', 'portfoliosCreated']; }
+
+    // True for anonymous updates that only change numeric counters and do not decrease them
+    function isSafeAnonymousCounterUpdate() {
+      let counters = allowedCounters();
+      return resource.exists()
+        && request.resource.data.keys().hasOnly(counters)
+        && request.resource.data.diff(resource.data).changedKeys().hasOnly(counters)
+        && counters.every(k,
+          (!resource.data.keys().hasAny([k]) && request.resource.data[k] is number)
+          || (resource.data.keys().hasAny([k]) && request.resource.data[k] is number && request.resource.data[k] >= resource.data[k])
+        );
+    }
+
+    // Global stats: anyone can read; safe anonymous increments allowed
     match /stats/{docId} {
       allow read: if true;
-      allow create, update: if true;
-      allow delete: if false;
+      allow create: if true;
+      // Authenticated users (dashboard/admin) can update/delete
+      allow update, delete: if isSignedIn();
+      // Anonymous updates allowed only when they are safe counter-only updates
+      allow update: if !isSignedIn() && isSafeAnonymousCounterUpdate();
     }
-    // Profiles: doc id = userId. Public read by anyone; write only by owner.
+
+    // Profiles: public read; write only by owner
     match /profiles/{userId} {
       allow read: if true;
-      allow write: if request.auth != null && request.auth.uid == userId;
+      allow create: if isSignedIn() && request.auth.uid == userId;
+      allow update: if isSignedIn() && request.auth.uid == userId;
+      allow delete: if isSignedIn() && request.auth.uid == userId;
+
+      // Projects subcollection
+      // - `get` checks can use `resource.data` (per-document)
+      // - `list` (query) checks cannot use per-document fields; require client to filter by status
       match /projects/{projectId} {
-        // Public read allowed only for published projects. Owners can read/write their own projects.
-        allow read: if resource.data.status == "published" || (request.auth != null && request.auth.uid == userId);
-        allow write: if request.auth != null && request.auth.uid == userId;
+        allow get: if resource.data.status == 'published' || (isSignedIn() && request.auth.uid == userId);
+        allow list: if (isSignedIn() && request.auth.uid == userId) || request.query.where('status', '==', 'published');
+        allow create: if isSignedIn() && request.auth.uid == userId;
+        allow update: if isSignedIn() && request.auth.uid == userId;
+        allow delete: if isSignedIn() && request.auth.uid == userId;
       }
+
+      // Posts subcollection
       match /posts/{postId} {
         allow read: if true;
-        allow write: if request.auth != null && request.auth.uid == userId;
+        allow create: if isSignedIn() && request.auth.uid == userId;
+        allow update: if isSignedIn() && request.auth.uid == userId;
+        allow delete: if isSignedIn() && request.auth.uid == userId;
+
+        // Comments on posts
         match /comments/{commentId} {
           allow read: if true;
-          allow create: if true;
-          allow update, delete: if request.auth != null && request.auth.uid == userId;
+          allow create: if true; // allow anonymous comments
+          allow update: if isSignedIn() && request.auth.uid == userId;
+          allow delete: if isSignedIn() && request.auth.uid == userId;
         }
       }
-      match /education/{id} { allow read: if true; allow write: if request.auth != null && request.auth.uid == userId; }
-      match /experience/{id} { allow read: if true; allow write: if request.auth != null && request.auth.uid == userId; }
-      match /skill_groups/{id} { allow read: if true; allow write: if request.auth != null && request.auth.uid == userId; }
-      match /languages/{id} { allow read: if true; allow write: if request.auth != null && request.auth.uid == userId; }
-      match /achievements/{id} { allow read: if true; allow write: if request.auth != null && request.auth.uid == userId; }
-      match /theme/{doc} { allow read: if true; allow write: if request.auth != null && request.auth.uid == userId; }
+
+      // Resume sections
+      match /education/{id} { allow read: if true; allow create, update, delete: if isSignedIn() && request.auth.uid == userId; }
+      match /experience/{id} { allow read: if true; allow create, update, delete: if isSignedIn() && request.auth.uid == userId; }
+      match /skill_groups/{id} { allow read: if true; allow create, update, delete: if isSignedIn() && request.auth.uid == userId; }
+      match /languages/{id} { allow read: if true; allow create, update, delete: if isSignedIn() && request.auth.uid == userId; }
+      match /achievements/{id} { allow read: if true; allow create, update, delete: if isSignedIn() && request.auth.uid == userId; }
+
+      // Theme settings
+      match /theme/{doc} { allow read: if true; allow create, update, delete: if isSignedIn() && request.auth.uid == userId; }
     }
-    // Messages: anyone can create (contact form); only portfolio owner can read/update/delete.
+
+    // Messages: anyone can create (contact form); only owner can read/update/delete
     match /messages/{messageId} {
       allow create: if true;
-      allow read: if request.auth != null && resource.data.user_id == request.auth.uid;
-      allow update: if request.auth != null && resource.data.user_id == request.auth.uid;
-      allow delete: if request.auth != null && resource.data.user_id == request.auth.uid;
+      allow read: if isSignedIn() && resource.data.user_id == request.auth.uid;
+      allow update: if isSignedIn() && resource.data.user_id == request.auth.uid;
+      allow delete: if isSignedIn() && resource.data.user_id == request.auth.uid;
     }
   }
 }

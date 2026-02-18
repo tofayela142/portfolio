@@ -116,8 +116,8 @@ const ProfileEditor = () => {
 
   return (
     <AdminLayout title="Profile Editor">
-      <div className="max-w-2xl space-y-8">
-        <div className="flex items-center gap-6">
+      <div className="w-full max-w-2xl mx-auto px-4 space-y-8">
+        <div className="flex flex-col sm:flex-row items-center gap-6">
           <div className="relative group">
             <div className="w-24 h-24 rounded-full bg-card border-2 border-primary/30 overflow-hidden flex items-center justify-center">
               {profile?.avatar_url ? (
@@ -144,7 +144,7 @@ const ProfileEditor = () => {
         </div>
 
         <div className="glass rounded-xl p-6 space-y-4">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
               <label className="block text-sm font-medium text-foreground mb-1.5">Username</label>
               <input value={form.username} readOnly disabled className={`${inputClass} opacity-80 cursor-not-allowed`} placeholder="your-username" title="Username cannot be changed after signup" />
@@ -171,7 +171,7 @@ const ProfileEditor = () => {
             <input value={form.location} onChange={(e) => setForm({ ...form, location: e.target.value })} className={inputClass} placeholder="Noakhali, Bangladesh" />
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
               <label className="block text-sm font-medium text-foreground mb-1.5">GitHub URL</label>
               <input value={form.github_url} onChange={(e) => setForm({ ...form, github_url: e.target.value })} className={inputClass} placeholder="https://github.com/..." />
@@ -190,10 +190,12 @@ const ProfileEditor = () => {
             </div>
           </div>
 
-          <button onClick={handleSave} disabled={saving} className="inline-flex items-center gap-2 px-6 py-3 rounded-lg bg-primary text-primary-foreground font-medium hover:bg-primary/90 transition-colors disabled:opacity-50">
-            <Save size={18} />
-            {saving ? "Saving..." : "Save Profile"}
-          </button>
+          <div className="mt-4 flex justify-end">
+            <button onClick={handleSave} disabled={saving} className="w-full md:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-lg bg-primary text-primary-foreground font-medium hover:bg-primary/90 transition-colors disabled:opacity-50">
+              <Save size={18} />
+              {saving ? "Saving..." : "Save Profile"}
+            </button>
+          </div>
         </div>
       </div>
     </AdminLayout>

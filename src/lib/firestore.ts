@@ -8,6 +8,7 @@ import {
   addDoc,
   deleteDoc,
   query,
+  collectionGroup,
   where,
   orderBy,
   limit,
@@ -257,6 +258,100 @@ export async function getRecentProjects(userId: string, count: number = 4): Prom
       return docs.slice(0, count);
     } catch (e: any) {
       console.error("getRecentProjects fallback failed for:", `profiles/${userId}/projects`, e?.message || e);
+      return [];
+    }
+  }
+}
+
+/** Get recent published projects across all users (site-wide) */
+export async function getRecentProjectsGlobal(count: number = 6): Promise<any[]> {
+  console.log("[getRecentProjectsGlobal] Starting query with count =", count);
+  try {
+    // Query without orderBy to avoid requiring composite index
+    // Fetch extra docs to account for client-side sorting and filtering
+    const fetchLimit = Math.max(count * 3, 50);
+    console.log("[getRecentProjectsGlobal] Using collectionGroup query with limit:", fetchLimit);
+    
+    const q = query(
+      collectionGroup(db, "projects"),
+      where("status", "==", "published"),
+      limit(fetchLimit)
+    );
+    const snap = await getDocs(q);
+    
+    console.log("[getRecentProjectsGlobal] collectionGroup query returned", snap.size, "documents");
+    
+    if (snap.empty) {
+      console.warn("[getRecentProjectsGlobal] collectionGroup query returned 0 documents, trying fallback...");
+      // Try fallback immediately
+      throw new Error("collectionGroup returned empty");
+    }
+    
+    let docs = snap.docs.map((d) => ({ 
+      id: d.id, 
+      status: d.data()?.status,
+      created_at: d.data()?.created_at,
+      title: d.data()?.title,
+      ...(d.data() as any) 
+    }));
+    console.log("[getRecentProjectsGlobal] Fetched docs, sorting by created_at DESC");
+    
+    // Sort by created_at descending, newest first
+    docs.sort((a, b) => {
+      const dateA = new Date(a.created_at || 0).getTime();
+      const dateB = new Date(b.created_at || 0).getTime();
+      return dateB - dateA;
+    });
+    
+    const result = docs.slice(0, count);
+    console.log("[getRecentProjectsGlobal] Returning", result.length, "of", docs.length, "total fetched");
+    return result;
+  } catch (err: any) {
+    console.error("[getRecentProjectsGlobal] collectionGroup query failed:", err?.message || err);
+    try {
+      console.log("[getRecentProjectsGlobal] Attempting fallback: scanning all profiles...");
+      // Fallback: iterate all profiles and gather projects client-side
+      const profilesSnap = await getDocs(collection(db, PROFILES));
+      console.log("[getRecentProjectsGlobal] Found", profilesSnap.docs.length, "profiles");
+      
+      let all: any[] = [];
+      for (const p of profilesSnap.docs) {
+        try {
+          const projSnap = await getDocs(sub(p.id).projects());
+          const projectsForUser = projSnap.docs.map((d) => ({ 
+            id: d.id, 
+            user_id: p.id, 
+            status: d.data()?.status,
+            created_at: d.data()?.created_at,
+            title: d.data()?.title,
+            ...(d.data() as any) 
+          }));
+          all = all.concat(projectsForUser);
+          if (projectsForUser.length > 0) {
+            console.log("[getRecentProjectsGlobal] Profile", p.data()?.username || p.id, "has", projectsForUser.length, "projects");
+          }
+        } catch (e) {
+          console.warn("[getRecentProjectsGlobal] Error reading projects for profile:", p.id);
+        }
+      }
+      
+      console.log("[getRecentProjectsGlobal] Total projects across all profiles:", all.length);
+      
+      const beforeFilter = all.length;
+      all = all.filter((d) => d.status === "published");
+      console.log("[getRecentProjectsGlobal] After filtering: published =", all.length, "of", beforeFilter);
+      
+      all.sort((a, b) => {
+        const dateA = new Date(a.created_at || 0).getTime();
+        const dateB = new Date(b.created_at || 0).getTime();
+        return dateB - dateA;
+      });
+      
+      const result = all.slice(0, count);
+      console.log("[getRecentProjectsGlobal] Fallback returning", result.length, "projects");
+      return result;
+    } catch (e: any) {
+      console.error("[getRecentProjectsGlobal] Fallback completely failed:", e?.message || e);
       return [];
     }
   }
@@ -532,12 +627,64 @@ export async function incrementPortfolioFollow(userId: string): Promise<void> {
 }
 
 export async function getGlobalStats(): Promise<{ visits: number; portfoliosCreated: number }> {
-  const ref = doc(db, STATS, "global");
-  const snap = await getDoc(ref);
-  const data = snap.data() || {};
-  const visits = typeof data.visits === "number" ? data.visits : (typeof (data as any).siteVisits === "number" ? (data as any).siteVisits : 0);
-  const portfoliosCreated = typeof data.portfoliosCreated === "number" ? data.portfoliosCreated : (typeof (data as any).portfolioCount === "number" ? (data as any).portfolioCount : 0);
-  return { visits, portfoliosCreated };
+  try {
+    // Get visit count from stats doc
+    const statsRef = doc(db, STATS, "global");
+    const statsSnap = await getStatsDoc(statsRef);
+    const visits = typeof statsSnap.visits === "number" ? statsSnap.visits : 0;
+    console.log("[getGlobalStats] Visits from stats doc:", visits);
+
+    // Count actual users from profiles collection - either marked with portfolioCreated=true OR have a username set
+    console.log("[getGlobalStats] Attempting to count users with portfolios...");
+    try {
+      const allProfilesRef = collection(db, PROFILES);
+      console.log("[getGlobalStats] Fetching all profiles from collection:", PROFILES);
+      
+      const snapshot = await getDocs(allProfilesRef);
+      console.log("[getGlobalStats] Snapshot received, total docs:", snapshot.size);
+      
+      // Count profiles that have been created (have username or portfolioCreated flag)
+      const portfoliosCreated = snapshot.docs.filter(doc => {
+        const data = doc.data();
+        const hasUsername = !!data.username;
+        const hasPortfolioFlag = data.portfolioCreated === true;
+        if (hasUsername || hasPortfolioFlag) {
+          console.log(`[getGlobalStats] Counting profile: ${data.username || data.user_id}, portfolioCreated=${hasPortfolioFlag}`);
+        }
+        return hasUsername || hasPortfolioFlag;
+      }).length;
+
+      console.log("[getGlobalStats] Total portfolios counted:", portfoliosCreated);
+      console.log("[getGlobalStats] Loaded stats:", { visits, portfoliosCreated });
+      return { visits, portfoliosCreated };
+    } catch (profilesErr) {
+      console.error("[getGlobalStats] Error counting profiles:", profilesErr);
+      console.error("[getGlobalStats] Error details:", {
+        message: (profilesErr as any).message,
+        code: (profilesErr as any).code,
+        stack: (profilesErr as any).stack,
+      });
+      // Fallback to returning just visits if profiles read fails
+      return { visits, portfoliosCreated: 0 };
+    }
+  } catch (err) {
+    console.error("[getGlobalStats] Failed to fetch global stats:", err);
+    return { visits: 0, portfoliosCreated: 0 };
+  }
+}
+
+/** Helper to safely get stats doc with backward compatibility */
+async function getStatsDoc(ref: any) {
+  try {
+    const snap = await getDoc(ref);
+    const data = snap.data() || {};
+    return {
+      visits: typeof data.visits === "number" ? data.visits : (typeof (data as any).siteVisits === "number" ? (data as any).siteVisits : 0),
+      portfoliosCreated: typeof data.portfoliosCreated === "number" ? data.portfoliosCreated : (typeof (data as any).portfolioCount === "number" ? (data as any).portfolioCount : 0),
+    };
+  } catch {
+    return { visits: 0, portfoliosCreated: 0 };
+  }
 }
 
 /** 
@@ -562,73 +709,42 @@ function getOrCreateVisitorId(): string {
 /** Increment total site visits (throttle: max once per device/user per 12 hours) */
 export async function incrementSiteVisit(): Promise<void> {
   if (typeof window === "undefined") return;
-  
-  const now = Date.now();
-  const twelveHours = 12 * 60 * 60 * 1000;
-  const key = "portfolio_last_visit";
-  
-  console.log("[incrementSiteVisit] Starting visit increment...");
-  
-  // For authenticated users: track in profile to throttle across all browsers
-  const user = auth.currentUser;
-  if (user) {
-    console.log("[incrementSiteVisit] User logged in:", user.uid);
-    try {
-      const userRef = doc(db, PROFILES, user.uid);
-      const userSnap = await getDoc(userRef);
-      
-      if (userSnap.exists()) {
-        const lastVisitTimestamp = userSnap.data().lastVisitTimestamp;
-        console.log("[incrementSiteVisit] Last visit timestamp:", lastVisitTimestamp);
-        if (lastVisitTimestamp && now - lastVisitTimestamp < twelveHours) {
-          console.log("[incrementSiteVisit] User already visited within 12 hours, throttling");
-          return; // Throttled, don't count
-        }
-      }
-      
-      // Update last visit timestamp
-      await updateDoc(userRef, { lastVisitTimestamp: now }).catch(() => {
-        // Continue even if update fails
-        console.log("[incrementSiteVisit] Could not update user timestamp, continuing");
-      });
-    } catch (err) {
-      // Continue even on error
-      console.log("[incrementSiteVisit] Error checking user visit:", err);
-    }
-  } else {
-    // For anonymous visitors: use device-based throttle via localStorage
-    console.log("[incrementSiteVisit] Anonymous visitor");
-    const lastVisit = localStorage.getItem(key);
-    console.log("[incrementSiteVisit] Last visit from localStorage:", lastVisit);
-    
-    if (lastVisit) {
-      const timeSinceLastVisit = now - parseInt(lastVisit, 10);
-      console.log("[incrementSiteVisit] Time since last visit (ms):", timeSinceLastVisit);
-      if (timeSinceLastVisit < twelveHours) {
-        console.log("[incrementSiteVisit] Device already visited within 12 hours, throttling");
-        return; // Throttled, don't count
-      }
-    }
-    
-    console.log("[incrementSiteVisit] Setting new visit timestamp");
-    localStorage.setItem(key, now.toString());
-  }
 
-  // Increment the global visit counter
+  const now = Date.now();
+  // Client-side throttle window for counting visits (default: 1 hour)
+  const throttleMs = 1 * 60 * 60 * 1000; // 1 hour in milliseconds
+  const key = "portfolio_last_visit";
+
   try {
-    console.log("[incrementSiteVisit] Incrementing global stats...");
+    // Device-based throttle: check localStorage timestamp
+    const lastVisit = localStorage.getItem(key);
+    if (lastVisit) {
+      const timeSinceLast = now - parseInt(lastVisit, 10);
+      if (!isNaN(timeSinceLast) && timeSinceLast < throttleMs) {
+        console.log(`[incrementSiteVisit] Throttled: ${Math.round(timeSinceLast / 1000 / 60)} min since last visit (need >60 min)`);
+        return;
+      }
+    }
+
+    // Record this visit timestamp (so subsequent calls within 12h are throttled)
+    try {
+      localStorage.setItem(key, now.toString());
+      console.log("[incrementSiteVisit] Recorded visit timestamp");
+    } catch (e) {
+      console.warn("[incrementSiteVisit] Could not write localStorage:", e);
+    }
+
+    // Increment the global visit counter
     const ref = doc(db, STATS, "global");
     const snap = await getDoc(ref);
-    
-    console.log("[incrementSiteVisit] Stats doc exists:", snap.exists());
     if (snap.exists()) {
-      console.log("[incrementSiteVisit] Current visits:", snap.data().visits);
+      console.log("[incrementSiteVisit] Incrementing visits. Current:", snap.data().visits);
       await updateDoc(ref, { visits: increment(1) });
       console.log("[incrementSiteVisit] Successfully incremented visits");
     } else {
-      console.log("[incrementSiteVisit] Creating new stats doc");
+      console.log("[incrementSiteVisit] Creating new stats doc with visits: 1");
       await setDoc(ref, { visits: 1, portfoliosCreated: 0 });
-      console.log("[incrementSiteVisit] Created new stats doc with visits=1");
+      console.log("[incrementSiteVisit] Created new stats doc");
     }
   } catch (err) {
     console.error("[incrementSiteVisit] Failed to increment site visit:", err);
@@ -638,14 +754,128 @@ export async function incrementSiteVisit(): Promise<void> {
 /** Increment portfolio creation count when a new account is created */
 export async function incrementPortfolioCreationCount(): Promise<void> {
   try {
+    console.log("[incrementPortfolioCreationCount] Starting...");
     const ref = doc(db, STATS, "global");
     const snap = await getDoc(ref);
     if (snap.exists()) {
+      console.log("[incrementPortfolioCreationCount] Stats doc exists. Current portfoliosCreated:", snap.data().portfoliosCreated);
       await updateDoc(ref, { portfoliosCreated: increment(1) });
+      console.log("[incrementPortfolioCreationCount] Successfully incremented portfoliosCreated");
     } else {
+      console.log("[incrementPortfolioCreationCount] Stats doc doesn't exist. Creating with portfoliosCreated: 1");
       await setDoc(ref, { portfoliosCreated: 1, visits: 0 });
+      console.log("[incrementPortfolioCreationCount] Created new stats doc");
     }
   } catch (err) {
-    console.error("Failed to increment portfolio creation count:", err);
+    console.error("[incrementPortfolioCreationCount] Failed:", err);
+  }
+}
+
+/** Fetch all portfolio users sorted by creation date (newest first) */
+export async function getAllPortfolioUsers(): Promise<
+  Array<{
+    username: string;
+    full_name: string;
+    created_at: string;
+    completion: number;
+  }>
+> {
+  try {
+    console.log("[getAllPortfolioUsers] Fetching all users with completion...");
+    const allProfilesRef = collection(db, PROFILES);
+    const snapshot = await getDocs(allProfilesRef);
+    console.log("[getAllPortfolioUsers] Snapshot received, total docs:", snapshot.size);
+
+    const users = await Promise.all(
+      snapshot.docs.map(async (d) => {
+        const data = d.data() as ProfileData;
+        const userId = d.id;
+        console.log(`[getAllPortfolioUsers] Processing doc: ${userId}, username: ${data.username}`);
+
+        const username = data.username || "";
+        if (!username) return null;
+
+        const created_at = data.created_at || new Date().toISOString();
+
+        // Compute completion checks
+        const basicInfo = !!(data.full_name && data.full_name.trim() && ((data.headline && data.headline.trim()) || (data.bio && data.bio.trim())));
+        const hasAvatar = !!data.avatar_url;
+
+        // Read resume and content subcollections (client-side filtering to avoid composite index requirements)
+        let educationCount = 0;
+        let experienceCount = 0;
+        let skillGroupsCount = 0;
+        let projectsCount = 0;
+        let publishedProjects = 0;
+        let postsCount = 0;
+        let publishedPosts = 0;
+
+        try {
+          const eduSnap = await getDocs(sub(userId).education());
+          educationCount = eduSnap.size;
+        } catch (e) {
+          console.warn(`[getAllPortfolioUsers] Failed to read education for ${userId}`, e);
+        }
+        try {
+          const expSnap = await getDocs(sub(userId).experience());
+          experienceCount = expSnap.size;
+        } catch (e) {
+          console.warn(`[getAllPortfolioUsers] Failed to read experience for ${userId}`, e);
+        }
+        try {
+          const skillSnap = await getDocs(sub(userId).skill_groups());
+          skillGroupsCount = skillSnap.size;
+        } catch (e) {
+          console.warn(`[getAllPortfolioUsers] Failed to read skill_groups for ${userId}`, e);
+        }
+        try {
+          const projSnap = await getDocs(sub(userId).projects());
+          projectsCount = projSnap.size;
+          publishedProjects = projSnap.docs.filter((p) => (p.data() as any).status === "published").length;
+        } catch (e) {
+          console.warn(`[getAllPortfolioUsers] Failed to read projects for ${userId}`, e);
+        }
+        try {
+          const postSnap = await getDocs(sub(userId).posts());
+          postsCount = postSnap.size;
+          publishedPosts = postSnap.docs.filter((p) => (p.data() as any).published === true).length;
+        } catch (e) {
+          console.warn(`[getAllPortfolioUsers] Failed to read posts for ${userId}`, e);
+        }
+
+        // Build checks array (blog/posts optional)
+        const checks: boolean[] = [];
+        checks.push(basicInfo);
+        checks.push(hasAvatar);
+        checks.push(educationCount >= 1);
+        checks.push(experienceCount >= 1);
+        checks.push((skillGroupsCount >= 1));
+        checks.push(publishedProjects >= 1);
+
+        let totalChecks = 6; // default without blog
+        if (postsCount > 0) {
+          totalChecks = 7;
+          checks.push(publishedPosts >= 1);
+        }
+
+        const completedChecks = checks.filter(Boolean).length;
+        const completion = totalChecks > 0 ? Math.round((completedChecks / totalChecks) * 100) : 0;
+
+        return {
+          username,
+          full_name: data.full_name || "Unknown",
+          created_at,
+          completion,
+        };
+      })
+    );
+
+    const filtered = users.filter((u): u is { username: string; full_name: string; created_at: string; completion: number } => u !== null);
+    filtered.sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
+    console.log(`[getAllPortfolioUsers] Fetched and processed ${filtered.length} users`);
+    return filtered;
+  } catch (err) {
+    console.error("[getAllPortfolioUsers] Failed to fetch users:", err);
+    return [];
   }
 }

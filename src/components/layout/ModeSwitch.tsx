@@ -14,6 +14,9 @@ const ModeSwitch = () => {
   const navigate = useNavigate();
   const location = useLocation();
 
+  // Hide Admin Mode switch when inside admin dashboard routes
+  if (location.pathname.startsWith("/admin")) return null;
+
   useEffect(() => {
     if (!user) {
       setUnreadCount(0);
@@ -43,7 +46,8 @@ const ModeSwitch = () => {
   const handleAdminClick = () => {
     setShowTooltip(false);
     if (user) {
-      navigate("/admin");
+      // Force full-page navigation to avoid SPA hooks-order issues when entering admin
+      window.location.href = "/admin";
     } else {
       navigate("/auth");
     }
@@ -59,13 +63,9 @@ const ModeSwitch = () => {
         whileTap={{ scale: 0.95 }}
         transition={{ type: "spring", stiffness: 400, damping: 17 }}
       >
-        <span className="absolute -inset-1 rounded-2xl bg-gradient-to-br from-primary via-accent to-primary opacity-60 blur-md group-hover:opacity-90 transition-opacity duration-300" />
+        <span className="absolute -inset-1 rounded-2xl bg-primary/20 group-hover:opacity-90 transition-opacity duration-200" />
         <span
-          className="relative flex items-center gap-2.5 px-5 py-3 rounded-2xl font-heading font-semibold text-sm tracking-wide
-            bg-gradient-to-br from-primary to-accent text-primary-foreground
-            shadow-[0_6px_20px_-4px_hsl(var(--primary)/0.55),0_2px_4px_-2px_hsl(var(--primary)/0.3),inset_0_1px_0_hsl(0_0%_100%/0.2)]
-            group-hover:shadow-[0_8px_30px_-4px_hsl(var(--primary)/0.7),0_4px_8px_-2px_hsl(var(--primary)/0.4),inset_0_1px_0_hsl(0_0%_100%/0.25)]
-            transition-shadow duration-300"
+          className={"relative flex items-center gap-2.5 px-4 py-2 rounded-xl font-heading font-semibold text-sm tracking-wide bg-primary/90 text-primary-foreground transition-shadow duration-200"}
         >
           <Shield size={18} className="drop-shadow-sm" />
           <span className="drop-shadow-sm">
@@ -92,9 +92,7 @@ const ModeSwitch = () => {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -12, scale: 0.92 }}
             transition={{ type: "spring", stiffness: 350, damping: 22 }}
-            className="w-72 rounded-2xl overflow-hidden
-              bg-card/90 backdrop-blur-2xl border border-border/60
-              shadow-[0_12px_40px_-8px_hsl(var(--primary)/0.25),0_4px_12px_-4px_hsl(0_0%_0%/0.3)]"
+            className="w-72 rounded-2xl overflow-hidden bg-card/95 border border-border/60 shadow-md"
           >
             <div className="h-1 w-full bg-gradient-to-r from-primary via-accent to-primary" />
             <div className="p-5 relative">
