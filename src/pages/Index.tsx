@@ -35,6 +35,7 @@ const stats = [
 
 const Index = () => {
   const [featuredProjects, setFeaturedProjects] = useState(() => projects.filter((p) => p.featured));
+  const [projectsFetchCount, setProjectsFetchCount] = useState(0);
 
   useEffect(() => {
     (async () => {
@@ -42,6 +43,7 @@ const Index = () => {
         const recent = await getRecentProjectsGlobal(6);
         console.debug("Index: recent projects fetched:", recent?.length, recent?.map?.((r: any) => ({ id: r.id, title: r.title })));
         if (recent && recent.length > 0) {
+          setProjectsFetchCount(recent.length);
           const normalized = recent.map((p: any) => ({
             id: p.id,
             slug: p.slug || p.slug,
@@ -54,9 +56,12 @@ const Index = () => {
             liveUrl: p.live_url || p.liveUrl || p.live || "",
           }));
           setFeaturedProjects(normalized);
+        } else {
+          setProjectsFetchCount(0);
         }
       } catch (err) {
         console.error("Failed to load recent projects for home:", err);
+        setProjectsFetchCount(-1);
       }
     })();
   }, []);
@@ -68,6 +73,11 @@ const Index = () => {
 
   return (
     <Layout>
+      {process.env.NODE_ENV === "development" && (
+        <div className="bg-yellow-500/20 border border-yellow-500/50 text-yellow-100 px-4 py-2 text-center text-sm sticky top-0 z-40">
+          🔍 DEBUG: {projectsFetchCount === -1 ? "Error loading projects" : `${projectsFetchCount} recent published projects loaded`}
+        </div>
+      )}
       {/* Hero Section */}
       <section className="relative min-h-[90vh] flex items-center overflow-hidden">
         <div
