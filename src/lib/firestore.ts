@@ -331,15 +331,15 @@ export async function getRecentProjectsGlobal(count: number = 6): Promise<any[]>
             console.log("[getRecentProjectsGlobal] Profile", p.data()?.username || p.id, "has", projectsForUser.length, "projects");
           }
         } catch (e) {
-          console.warn("[getRecentProjectsGlobal] Error reading projects for profile', p.id);
+          console.warn("[getRecentProjectsGlobal] Error reading projects for profile:", p.id);
         }
       }
       
-      console.log("[getRecentProjectsGlobal] Total projects across all profiles:', all.length);
+      console.log("[getRecentProjectsGlobal] Total projects across all profiles:", all.length);
       
       const beforeFilter = all.length;
       all = all.filter((d) => d.status === "published");
-      console.log("[getRecentProjectsGlobal] After filtering: published=', all.length, "of", beforeFilter);
+      console.log("[getRecentProjectsGlobal] After filtering: published =", all.length, "of", beforeFilter);
       
       all.sort((a, b) => {
         const dateA = new Date(a.created_at || 0).getTime();
@@ -348,10 +348,10 @@ export async function getRecentProjectsGlobal(count: number = 6): Promise<any[]>
       });
       
       const result = all.slice(0, count);
-      console.log("[getRecentProjectsGlobal] Fallback returning', result.length, "projects");
+      console.log("[getRecentProjectsGlobal] Fallback returning", result.length, "projects");
       return result;
     } catch (e: any) {
-      console.error("[getRecentProjectsGlobal] Fallback completely failed:', e?.message || e);
+      console.error("[getRecentProjectsGlobal] Fallback completely failed:", e?.message || e);
       return [];
     }
   }
