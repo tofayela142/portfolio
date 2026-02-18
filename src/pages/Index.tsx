@@ -199,14 +199,28 @@ const Index = () => {
             title="Featured Projects"
             description="Highlighted projects showcasing Android development, IoT systems, and research work."
           />
+          {process.env.NODE_ENV === "development" && (
+            <div className="mb-4 p-2 bg-blue-500/10 border border-blue-500/30 text-blue-200 text-xs rounded">
+              DEBUG: {featuredProjects.length} projects in state | Loading: {projectsLoading ? "yes" : "no"} | Fetch count: {projectsFetchCount}
+            </div>
+          )}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {featuredProjects.map((project, index) => (
-              <ProjectCard
-                key={project.id}
-                project={project}
-                index={index}
-              />
-            ))}
+            {featuredProjects && featuredProjects.length > 0 ? (
+              featuredProjects.map((project, index) => {
+                console.log("Rendering project card:", project.id, project.title);
+                return (
+                  <ProjectCard
+                    key={project.id}
+                    project={project}
+                    index={index}
+                  />
+                );
+              })
+            ) : (
+              <div className="col-span-full text-center py-8 text-muted-foreground">
+                No projects available. Please check back soon!
+              </div>
+            )}
           </div>
           <div className="text-center mt-8">
             <Link
