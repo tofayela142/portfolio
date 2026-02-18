@@ -266,14 +266,19 @@ export async function getRecentProjects(userId: string, count: number = 4): Prom
 /** Get recent published projects across all users (site-wide) */
 export async function getRecentProjectsGlobal(count: number = 6): Promise<any[]> {
   try {
+    // Query without orderBy to avoid requiring composite index
+    // Fetch extra docs to account for client-side sorting
     const q = query(
       collectionGroup(db, "projects"),
       where("status", "==", "published"),
-      orderBy("created_at", "desc"),
-      limit(count)
+      limit(Math.max(count * 3, 50))
     );
     const snap = await getDocs(q);
-    return snap.docs.map((d) => ({ id: d.id, ...(d.data() as any) }));
+    let docs = snap.docs.map((d) => ({ id: d.id, ...(d.data() as any) }));
+    // Sort by created_at descending, newest first
+    docs.sort((a, b) => (new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime()));
+    console.debug("getRecentProjectsGlobal: fetched", docs.length, "published projects, returning top", count);
+    return docs.slice(0, count);
   } catch (err: any) {
     console.error("getRecentProjectsGlobal query failed:", { count, error: err?.message || err });
     try {
@@ -290,6 +295,7 @@ export async function getRecentProjectsGlobal(count: number = 6): Promise<any[]>
       }
       all = all.filter((d) => d.status === "published");
       all.sort((a, b) => (new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime()));
+      console.debug("getRecentProjectsGlobal fallback: found", all.length, "published projects, returning top", count);
       return all.slice(0, count);
     } catch (e: any) {
       console.error("getRecentProjectsGlobal fallback failed:", e?.message || e);
