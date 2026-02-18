@@ -34,14 +34,25 @@ const stats = [
 ];
 
 const Index = () => {
-  const [featuredProjects, setFeaturedProjects] = useState(() => projects.filter((p) => p.featured));
+  const [featuredProjects, setFeaturedProjects] = useState(() => {
+    // Always start with static featured projects as fallback
+    const staticFeatured = projects.filter((p) => p.featured);
+    console.debug("Index.tsx: Initializing with", staticFeatured.length, "static featured projects");
+    return staticFeatured;
+  });
   const [projectsFetchCount, setProjectsFetchCount] = useState(0);
+  const [projectsLoading, setProjectsLoading] = useState(true);
 
   useEffect(() => {
     (async () => {
       try {
+        console.debug("Index.tsx: Fetching recent projects from Firestore...");
+        setProjectsLoading(true);
         const recent = await getRecentProjectsGlobal(6);
-        console.debug("Index: recent projects fetched:", recent?.length, recent?.map?.((r: any) => ({ id: r.id, title: r.title })));
+        
+        console.debug("Index.tsx: getRecentProjectsGlobal returned", recent?.length || 0, "projects");
+        console.debug("Index.tsx: Projects:", recent?.map?.((r: any) => ({ id: r.id, title: r.title, status: r.status })));
+        
         if (recent && recent.length > 0) {
           setProjectsFetchCount(recent.length);
           const normalized = recent.map((p: any) => ({
@@ -55,16 +66,18 @@ const Index = () => {
             githubUrl: p.github_url || p.githubUrl || p.github || "",
             liveUrl: p.live_url || p.liveUrl || p.live || "",
           }));
+          console.debug("Index.tsx: Normalized and setting", normalized.length, "projects from Firestore");
           setFeaturedProjects(normalized);
         } else {
-          console.warn("No published projects found from Firestore, using static featured projects");
+          console.warn("Index.tsx: No published projects found from Firestore, keeping static featured projects");
           setProjectsFetchCount(0);
-          // Keep default static featured projects
         }
       } catch (err) {
-        console.error("Failed to load recent projects for home:", err);
+        console.error("Index.tsx: Failed to load recent projects for home:", err);
         setProjectsFetchCount(-1);
-        // Keep default static featured projects on error
+        console.warn("Index.tsx: Keeping static featured projects as fallback");
+      } finally {
+        setProjectsLoading(false);
       }
     })();
   }, []);
@@ -78,7 +91,7 @@ const Index = () => {
     <Layout>
       {process.env.NODE_ENV === "development" && (
         <div className="bg-yellow-500/20 border border-yellow-500/50 text-yellow-100 px-4 py-2 text-center text-sm sticky top-0 z-40">
-          🔍 DEBUG: {projectsFetchCount === -1 ? "Error loading projects" : `${projectsFetchCount} recent published projects loaded`}
+          🔍 DEBUG: {projectsLoading ? "Loading..." : projectsFetchCount > 0 ? `${projectsFetchCount} recent projects from Firestore` : projectsFetchCount === -1 ? "Error loading from Firestore, using fallback" : "Showing static featured projects"} | Total: {featuredProjects.length}
         </div>
       )}
       {/* Hero Section */}

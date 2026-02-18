@@ -265,24 +265,36 @@ export async function getRecentProjects(userId: string, count: number = 4): Prom
 
 /** Get recent published projects across all users (site-wide) */
 export async function getRecentProjectsGlobal(count: number = 6): Promise<any[]> {
+  console.log("[getRecentProjectsGlobal] Starting query with count =", count);
   try {
     // Query without orderBy to avoid requiring composite index
     // Fetch extra docs to account for client-side sorting and filtering
+    const fetchLimit = Math.max(count * 3, 50);
+    console.log("[getRecentProjectsGlobal] Using collectionGroup query with limit:", fetchLimit);
+    
     const q = query(
       collectionGroup(db, "projects"),
       where("status", "==", "published"),
-      limit(Math.max(count * 3, 50))
+      limit(fetchLimit)
     );
     const snap = await getDocs(q);
     
+    console.log("[getRecentProjectsGlobal] collectionGroup query returned", snap.size, "documents");
+    
     if (snap.empty) {
-      console.warn("getRecentProjectsGlobal: collectionGroup query returned 0 documents");
+      console.warn("[getRecentProjectsGlobal] collectionGroup query returned 0 documents, trying fallback...");
       // Try fallback immediately
       throw new Error("collectionGroup returned empty");
     }
     
-    let docs = snap.docs.map((d) => ({ id: d.id, ...(d.data() as any) }));
-    console.debug("getRecentProjectsGlobal: fetched", docs.length, "docs from collectionGroup");
+    let docs = snap.docs.map((d) => ({ 
+      id: d.id, 
+      status: d.data()?.status,
+      created_at: d.data()?.created_at,
+      title: d.data()?.title,
+      ...(d.data() as any) 
+    }));
+    console.log("[getRecentProjectsGlobal] Fetched docs, sorting by created_at DESC");
     
     // Sort by created_at descending, newest first
     docs.sort((a, b) => {
@@ -292,29 +304,42 @@ export async function getRecentProjectsGlobal(count: number = 6): Promise<any[]>
     });
     
     const result = docs.slice(0, count);
-    console.debug("getRecentProjectsGlobal: returning", result.length, "projects");
+    console.log("[getRecentProjectsGlobal] Returning", result.length, "of", docs.length, "total fetched");
     return result;
   } catch (err: any) {
-    console.warn("getRecentProjectsGlobal collectionGroup query failed:", err?.message || err);
+    console.error("[getRecentProjectsGlobal] collectionGroup query failed:", err?.message || err);
     try {
-      console.debug("getRecentProjectsGlobal: attempting fallback (scanning all profiles)...");
+      console.log("[getRecentProjectsGlobal] Attempting fallback: scanning all profiles...");
       // Fallback: iterate all profiles and gather projects client-side
       const profilesSnap = await getDocs(collection(db, PROFILES));
-      console.debug("getRecentProjectsGlobal fallback: found", profilesSnap.docs.length, "profiles");
+      console.log("[getRecentProjectsGlobal] Found", profilesSnap.docs.length, "profiles");
       
       let all: any[] = [];
       for (const p of profilesSnap.docs) {
         try {
           const projSnap = await getDocs(sub(p.id).projects());
-          const projectsForUser = projSnap.docs.map((d) => ({ id: d.id, user_id: p.id, ...(d.data() as any) }));
+          const projectsForUser = projSnap.docs.map((d) => ({ 
+            id: d.id, 
+            user_id: p.id, 
+            status: d.data()?.status,
+            created_at: d.data()?.created_at,
+            title: d.data()?.title,
+            ...(d.data() as any) 
+          }));
           all = all.concat(projectsForUser);
+          if (projectsForUser.length > 0) {
+            console.log("[getRecentProjectsGlobal] Profile", p.data()?.username || p.id, "has", projectsForUser.length, "projects");
+          }
         } catch (e) {
-          // ignore per-profile read errors
+          console.warn("[getRecentProjectsGlobal] Error reading projects for profile', p.id);
         }
       }
       
+      console.log("[getRecentProjectsGlobal] Total projects across all profiles:', all.length);
+      
+      const beforeFilter = all.length;
       all = all.filter((d) => d.status === "published");
-      console.debug("getRecentProjectsGlobal fallback: filtered to", all.length, "published projects");
+      console.log("[getRecentProjectsGlobal] After filtering: published=', all.length, "of", beforeFilter);
       
       all.sort((a, b) => {
         const dateA = new Date(a.created_at || 0).getTime();
@@ -323,10 +348,10 @@ export async function getRecentProjectsGlobal(count: number = 6): Promise<any[]>
       });
       
       const result = all.slice(0, count);
-      console.debug("getRecentProjectsGlobal fallback: returning", result.length, "projects");
+      console.log("[getRecentProjectsGlobal] Fallback returning', result.length, "projects");
       return result;
     } catch (e: any) {
-      console.error("getRecentProjectsGlobal completely failed:", e?.message || e);
+      console.error("[getRecentProjectsGlobal] Fallback completely failed:', e?.message || e);
       return [];
     }
   }
