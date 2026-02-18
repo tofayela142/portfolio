@@ -31,6 +31,7 @@ const getGroupIcon = (name: string) => {
 
 const PortfolioHomeContent = () => {
   const profile = usePortfolioProfile();
+  if (!profile) return null;
   const queryClient = useQueryClient();
   const [projects, setProjects] = useState<any[]>([]);
   const [allProjects, setAllProjects] = useState<any[]>([]);
@@ -42,7 +43,8 @@ const PortfolioHomeContent = () => {
   const [refetchTrigger, setRefetchTrigger] = useState(0);
 
   useEffect(() => {
-    const uid = profile.id;
+    const uid = profile?.id;
+    if (!uid) return;
     // Show 6 recent items on the portfolio home (rest available on full pages)
     getRecentProjects(uid, 6).then(setProjects);
     getProjects(uid, true).then(setAllProjects);
@@ -50,7 +52,7 @@ const PortfolioHomeContent = () => {
     getResumeSection(uid, "education").then(setEducation);
     getResumeSection(uid, "experience").then(setExperience);
     getResumeSection(uid, "skill_groups").then(setSkillGroups);
-  }, [profile.id, refetchTrigger]);
+  }, [profile?.id, refetchTrigger]);
 
   // Refetch data periodically (useful after returning from admin dashboard)
   useEffect(() => {
@@ -260,39 +262,41 @@ const PortfolioHomeContent = () => {
                       <GraduationCap size={20} className="text-primary" />
                     </div>
                     <div className="min-w-0 flex-1 space-y-1">
-                      {/* Line 1: Degree and Department (Bold, Base Size) */}
-                      <p className="text-base font-semibold text-foreground">
-                        {edu.status}
-                        {(edu.department || edu.fieldOfStudy || edu.field_of_study) && ` in ${edu.department || edu.fieldOfStudy || edu.field_of_study}`}
-                      </p>
+                      {/* Line 1: Degree + Field of Study */}
+                      {(() => {
+                        const degree = edu.degree || edu.status || "";
+                        const field = edu.fieldOfStudy || edu.field_of_study || edu.department || "";
+                        if (!degree && !field) return null;
+                        return (
+                          <p className="text-base font-semibold text-foreground">
+                            {degree}{field ? ` in ${field}` : ""}
+                          </p>
+                        );
+                      })()}
 
-                      {/* Line 2: Institution (Primary Color, Medium) */}
+                      {/* Line 2: Institution */}
                       {edu.institution && (
-                        <p className="text-sm font-medium text-primary">
-                          {edu.institution}
-                        </p>
+                        <p className="text-sm font-medium text-primary">{edu.institution}</p>
                       )}
 
-                      {/* Line 3: Years + Optional Location (Muted, Small) */}
-                      {(edu.startYear || edu.endYear) && (
-                        <p className="text-sm text-muted-foreground">
-                          {edu.startYear || (edu.start_date && new Date(edu.start_date).getFullYear())}
-                          {edu.endYear ? ` – ${edu.endYear}` : ""}
-                        </p>
-                      )}
+                      {/* Line 3: Years */}
+                      {(() => {
+                        const start = edu.startYear || (edu.start_date && new Date(edu.start_date).getFullYear());
+                        const end = edu.endYear || (edu.end_date && new Date(edu.end_date).getFullYear());
+                        if (!start && !end) return null;
+                        return (
+                          <p className="text-sm text-muted-foreground">{start || ""}{end ? ` – ${end}` : ""}</p>
+                        );
+                      })()}
 
-                      {/* Line 4: CGPA (Optional) */}
+                      {/* Line 4: CGPA (optional) */}
                       {edu.cgpa != null && (
-                        <p className="text-sm text-muted-foreground">
-                          CGPA: {edu.cgpa.toFixed(2)}
-                        </p>
+                        <p className="text-sm text-muted-foreground">CGPA: {Number(edu.cgpa).toFixed(2)}</p>
                       )}
 
-                      {/* Line 5: Other Info (Optional) */}
+                      {/* Line 5: Other Info (optional) */}
                       {edu.others && (
-                        <p className="text-sm text-muted-foreground">
-                          {edu.others}
-                        </p>
+                        <p className="text-sm text-muted-foreground">{edu.others}</p>
                       )}
                     </div>
                   </div>

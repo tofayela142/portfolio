@@ -178,7 +178,7 @@ const ResumeManager = () => {
             <button
               key={tab.key}
               onClick={() => setActiveTab(tab.key)}
-              className={`flex items-center gap-2 px-5 py-2 whitespace-nowrap min-w-[120px] text-sm font-medium rounded-lg transition-all ${
+              className={`flex items-center gap-2 px-5 py-2 min-w-[96px] text-sm font-medium rounded-lg transition-all ${
                 activeTab === tab.key ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"
               }`}
             >

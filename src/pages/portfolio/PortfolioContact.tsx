@@ -15,6 +15,7 @@ const contactSchema = z.object({
 
 const PortfolioContactContent = () => {
   const profile = usePortfolioProfile();
+  if (!profile) return null;
   const { toast } = useToast();
   const [form, setForm] = useState({ name: "", email: "", subject: "", message: "" });
   const [submitting, setSubmitting] = useState(false);

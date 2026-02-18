@@ -20,9 +20,13 @@ export interface PortfolioProfile {
 
 const PortfolioContext = createContext<PortfolioProfile | null>(null);
 
-export const usePortfolioProfile = () => {
+export const usePortfolioProfile = (): PortfolioProfile | null => {
   const profile = useContext(PortfolioContext);
-  if (!profile) throw new Error("usePortfolioProfile must be used within PortfolioLayout");
+  // In production we prefer returning null so callers can guard safely.
+  // In development throw to help catch incorrect usage.
+  if (!profile && process.env.NODE_ENV !== "production") {
+    throw new Error("usePortfolioProfile must be used within PortfolioLayout");
+  }
   return profile;
 };
 

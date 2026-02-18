@@ -6,6 +6,7 @@ import { GraduationCap, Briefcase, Code2, Globe, Award } from "lucide-react";
 
 const PortfolioAboutContent = () => {
   const profile = usePortfolioProfile();
+  if (!profile) return null;
   const [education, setEducation] = useState<any[]>([]);
   const [experience, setExperience] = useState<any[]>([]);
   const [skillGroups, setSkillGroups] = useState<any[]>([]);
@@ -13,7 +14,8 @@ const PortfolioAboutContent = () => {
   const [achievements, setAchievements] = useState<any[]>([]);
 
   useEffect(() => {
-    const uid = profile.id;
+    const uid = profile?.id;
+    if (!uid) return;
     getAllResumeSections(uid).then((data) => {
       setEducation(data.education || []);
       setExperience(data.experience || []);
@@ -21,7 +23,7 @@ const PortfolioAboutContent = () => {
       setLanguages(data.languages || []);
       setAchievements(data.achievements || []);
     });
-  }, [profile.id]);
+  }, [profile?.id]);
 
   return (
     <section className="section-padding">
@@ -40,40 +42,34 @@ const PortfolioAboutContent = () => {
               <div className="space-y-4">
                 {education.map((edu) => (
                   <div key={edu.id} className="border-l-2 border-primary/30 pl-6 space-y-1">
-                    {/* Line 1: Degree and Department (Bold, Base Size) */}
-                    <p className="text-base font-semibold text-foreground">
-                      {edu.status}
-                      {(edu.department || edu.fieldOfStudy || edu.field_of_study) && ` in ${edu.department || edu.fieldOfStudy || edu.field_of_study}`}
-                    </p>
+                    {/* Line 1: Degree + Field */}
+                    {(() => {
+                      const degree = edu.degree || edu.status || "";
+                      const field = edu.fieldOfStudy || edu.field_of_study || edu.department || "";
+                      if (degree || field) {
+                        return (
+                          <p className="text-base font-semibold text-foreground">{degree}{field ? ` in ${field}` : ""}</p>
+                        );
+                      }
+                      return null;
+                    })()}
 
-                    {/* Line 2: Institution (Primary Color, Medium) */}
-                    {edu.institution && (
-                      <p className="text-sm font-medium text-primary">
-                        {edu.institution}
-                      </p>
-                    )}
+                    {/* Line 2: Institution */}
+                    {edu.institution && <p className="text-sm font-medium text-primary">{edu.institution}</p>}
 
-                    {/* Line 3: Years (Muted, Small) */}
-                    {(edu.startYear || edu.endYear) && (
-                      <p className="text-sm text-muted-foreground">
-                        {edu.startYear || (edu.start_date && new Date(edu.start_date).getFullYear())}
-                        {edu.endYear ? ` – ${edu.endYear}` : ""}
-                      </p>
-                    )}
+                    {/* Line 3: Years */}
+                    {(() => {
+                      const start = edu.startYear || (edu.start_date && new Date(edu.start_date).getFullYear());
+                      const end = edu.endYear || (edu.end_date && new Date(edu.end_date).getFullYear());
+                      if (start || end) return <p className="text-sm text-muted-foreground">{start || ""}{end ? ` – ${end}` : ""}</p>;
+                      return null;
+                    })()}
 
-                    {/* Line 4: CGPA (Optional) */}
-                    {edu.cgpa != null && (
-                      <p className="text-sm text-muted-foreground">
-                        CGPA: {edu.cgpa.toFixed(2)}
-                      </p>
-                    )}
+                    {/* Line 4: CGPA */}
+                    {edu.cgpa != null && <p className="text-sm text-muted-foreground">CGPA: {Number(edu.cgpa).toFixed(2)}</p>}
 
-                    {/* Line 5: Other Info (Optional) */}
-                    {edu.others && (
-                      <p className="text-sm text-muted-foreground">
-                        {edu.others}
-                      </p>
-                    )}
+                    {/* Line 5: Other Info */}
+                    {edu.others && <p className="text-sm text-muted-foreground">{edu.others}</p>}
                   </div>
                 ))}
               </div>

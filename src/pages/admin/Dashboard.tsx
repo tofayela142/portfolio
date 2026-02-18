@@ -119,18 +119,24 @@ const Dashboard = () => {
                       <GraduationCap size={18} className="text-primary" />
                     </div>
                     <div className="min-w-0">
-                      <h3 className="font-heading font-semibold text-foreground text-sm">{edu.degree}</h3>
-                      <p className="text-primary text-xs mt-0.5">{edu.institution}</p>
-                      {(edu.fieldOfStudy || edu.field_of_study) && <p className="text-xs text-muted-foreground">{edu.fieldOfStudy || edu.field_of_study}</p>}
-                      {edu.cgpa && <p className="text-xs text-muted-foreground">CGPA: {edu.cgpa.toFixed(2)}</p>}
+                      {(() => {
+                        const degree = edu.degree || edu.status || "";
+                        const field = edu.fieldOfStudy || edu.field_of_study || edu.department || "";
+                        if (degree || field) return <h3 className="font-heading font-semibold text-foreground text-sm">{degree}{field ? ` in ${field}` : ""}</h3>;
+                        return null;
+                      })()}
+
+                      {edu.institution && <p className="text-primary text-xs mt-0.5">{edu.institution}</p>}
+
+                      {(() => {
+                        const start = edu.startYear || (edu.start_date && new Date(edu.start_date).getFullYear());
+                        const end = edu.endYear || (edu.end_date && new Date(edu.end_date).getFullYear());
+                        if (start || end) return <p className="text-xs text-muted-foreground/60 mt-1">{start || ""}{end ? ` – ${end}` : ""}</p>;
+                        return null;
+                      })()}
+
+                      {edu.cgpa != null && <p className="text-xs text-muted-foreground">CGPA: {Number(edu.cgpa).toFixed(2)}</p>}
                       {edu.others && <p className="text-xs text-muted-foreground">{edu.others}</p>}
-                      {(edu.startYear || edu.start_date) && (
-                        <p className="text-xs text-muted-foreground/60 mt-1">
-                          {edu.startYear || (edu.start_date && new Date(edu.start_date).getFullYear())}
-                          {(edu.startYear && edu.endYear) && " – "}
-                          {edu.endYear || (edu.end_date && new Date(edu.end_date).getFullYear()) || (edu.startYear ? "Present" : "")}
-                        </p>
-                      )}
                     </div>
                   </div>
                 </motion.div>

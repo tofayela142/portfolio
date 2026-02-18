@@ -9,6 +9,8 @@ import { projects } from "@/data/projects";
 import { blogPosts } from "@/data/blogPosts";
 import { skillGroups } from "@/data/skills";
 import heroBg from "@/assets/hero-bg.jpg";
+import { getDemoProfile, getRecentProjects } from "@/lib/firestore";
+import { useEffect, useState } from "react";
 
 const iconMap: Record<string, React.ReactNode> = {
   Code2: <Code2 size={24} />,
@@ -32,7 +34,20 @@ const stats = [
 ];
 
 const Index = () => {
-  const featuredProjects = projects.filter((p) => p.featured);
+  const [featuredProjects, setFeaturedProjects] = useState(() => projects.filter((p) => p.featured));
+
+  useEffect(() => {
+    (async () => {
+      try {
+        const demo = await getDemoProfile();
+        if (!demo) return;
+        const recent = await getRecentProjects(demo.id, 6);
+        if (recent && recent.length > 0) setFeaturedProjects(recent);
+      } catch (err) {
+        console.error("Failed to load recent projects for home demo profile:", err);
+      }
+    })();
+  }, []);
 
   // Ensure a sensible demo title for SEO
   if (typeof document !== "undefined") {
