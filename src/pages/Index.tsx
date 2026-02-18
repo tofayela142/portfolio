@@ -192,18 +192,17 @@ const Index = () => {
       </section>
 
       {/* Featured Projects */}
-      <section className="section-padding">
+      <section className="section-padding bg-red-500/5">
         <div className="container-narrow">
           <SectionHeading
             label="Portfolio"
             title="Featured Projects"
             description="Highlighted projects showcasing Android development, IoT systems, and research work."
           />
-          {process.env.NODE_ENV === "development" && (
-            <div className="mb-4 p-2 bg-blue-500/10 border border-blue-500/30 text-blue-200 text-xs rounded">
-              DEBUG: {featuredProjects.length} projects in state | Loading: {projectsLoading ? "yes" : "no"} | Fetch count: {projectsFetchCount}
-            </div>
-          )}
+          <div className="mb-6 p-4 bg-orange-500/20 border-2 border-orange-500 text-orange-100 rounded-lg text-center">
+            <div className="font-bold text-lg">🔍 FEATURED PROJECTS SECTION</div>
+            <div className="text-sm mt-2">{featuredProjects.length} projects loaded | Loading: {projectsLoading ? "yes" : "no"}</div>
+          </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {featuredProjects && featuredProjects.length > 0 ? (
               featuredProjects.map((project, index) => {
@@ -217,8 +216,9 @@ const Index = () => {
                 );
               })
             ) : (
-              <div className="col-span-full text-center py-8 text-muted-foreground">
-                No projects available. Please check back soon!
+              <div className="col-span-full text-center py-12 bg-blue-500/10 border-2 border-blue-500 rounded-lg">
+                <div className="text-xl font-semibold text-blue-300">No projects available</div>
+                <div className="text-sm text-muted-foreground mt-2">Please check back soon or view all projects below</div>
               </div>
             )}
           </div>
