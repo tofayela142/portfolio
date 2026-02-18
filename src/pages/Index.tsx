@@ -46,7 +46,7 @@ const Index = () => {
           setProjectsFetchCount(recent.length);
           const normalized = recent.map((p: any) => ({
             id: p.id,
-            slug: p.slug || p.slug,
+            slug: p.slug || p.id || "untitled",
             title: p.title || p.name || "Untitled",
             description: p.description || p.excerpt || "",
             category: p.category || p.cat || "other",
@@ -57,11 +57,14 @@ const Index = () => {
           }));
           setFeaturedProjects(normalized);
         } else {
+          console.warn("No published projects found from Firestore, using static featured projects");
           setProjectsFetchCount(0);
+          // Keep default static featured projects
         }
       } catch (err) {
         console.error("Failed to load recent projects for home:", err);
         setProjectsFetchCount(-1);
+        // Keep default static featured projects on error
       }
     })();
   }, []);

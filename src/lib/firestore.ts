@@ -267,38 +267,66 @@ export async function getRecentProjects(userId: string, count: number = 4): Prom
 export async function getRecentProjectsGlobal(count: number = 6): Promise<any[]> {
   try {
     // Query without orderBy to avoid requiring composite index
-    // Fetch extra docs to account for client-side sorting
+    // Fetch extra docs to account for client-side sorting and filtering
     const q = query(
       collectionGroup(db, "projects"),
       where("status", "==", "published"),
       limit(Math.max(count * 3, 50))
     );
     const snap = await getDocs(q);
+    
+    if (snap.empty) {
+      console.warn("getRecentProjectsGlobal: collectionGroup query returned 0 documents");
+      // Try fallback immediately
+      throw new Error("collectionGroup returned empty");
+    }
+    
     let docs = snap.docs.map((d) => ({ id: d.id, ...(d.data() as any) }));
+    console.debug("getRecentProjectsGlobal: fetched", docs.length, "docs from collectionGroup");
+    
     // Sort by created_at descending, newest first
-    docs.sort((a, b) => (new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime()));
-    console.debug("getRecentProjectsGlobal: fetched", docs.length, "published projects, returning top", count);
-    return docs.slice(0, count);
+    docs.sort((a, b) => {
+      const dateA = new Date(a.created_at || 0).getTime();
+      const dateB = new Date(b.created_at || 0).getTime();
+      return dateB - dateA;
+    });
+    
+    const result = docs.slice(0, count);
+    console.debug("getRecentProjectsGlobal: returning", result.length, "projects");
+    return result;
   } catch (err: any) {
-    console.error("getRecentProjectsGlobal query failed:", { count, error: err?.message || err });
+    console.warn("getRecentProjectsGlobal collectionGroup query failed:", err?.message || err);
     try {
+      console.debug("getRecentProjectsGlobal: attempting fallback (scanning all profiles)...");
       // Fallback: iterate all profiles and gather projects client-side
       const profilesSnap = await getDocs(collection(db, PROFILES));
+      console.debug("getRecentProjectsGlobal fallback: found", profilesSnap.docs.length, "profiles");
+      
       let all: any[] = [];
       for (const p of profilesSnap.docs) {
         try {
           const projSnap = await getDocs(sub(p.id).projects());
-          all = all.concat(projSnap.docs.map((d) => ({ id: d.id, user_id: p.id, ...(d.data() as any) })));
+          const projectsForUser = projSnap.docs.map((d) => ({ id: d.id, user_id: p.id, ...(d.data() as any) }));
+          all = all.concat(projectsForUser);
         } catch (e) {
           // ignore per-profile read errors
         }
       }
+      
       all = all.filter((d) => d.status === "published");
-      all.sort((a, b) => (new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime()));
-      console.debug("getRecentProjectsGlobal fallback: found", all.length, "published projects, returning top", count);
-      return all.slice(0, count);
+      console.debug("getRecentProjectsGlobal fallback: filtered to", all.length, "published projects");
+      
+      all.sort((a, b) => {
+        const dateA = new Date(a.created_at || 0).getTime();
+        const dateB = new Date(b.created_at || 0).getTime();
+        return dateB - dateA;
+      });
+      
+      const result = all.slice(0, count);
+      console.debug("getRecentProjectsGlobal fallback: returning", result.length, "projects");
+      return result;
     } catch (e: any) {
-      console.error("getRecentProjectsGlobal fallback failed:", e?.message || e);
+      console.error("getRecentProjectsGlobal completely failed:", e?.message || e);
       return [];
     }
   }
